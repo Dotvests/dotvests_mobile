@@ -1,83 +1,103 @@
-import '../tamagui-web.css'
+import { YStack, Text, Button, Image } from 'tamagui';
+import { useColorScheme } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { Stack, useRouter } from 'expo-router';
+import { Provider } from './Provider';
+import { useFonts } from 'expo-font';
+import { SplashScreen } from 'expo-router';
+import { useEffect } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BalanceProvider } from './context/balance-context';
 
-import { useEffect } from 'react'
-import { useColorScheme } from 'react-native'
-import { StatusBar } from 'expo-status-bar'
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native'
-import { useFonts } from 'expo-font'
-import { SplashScreen, Stack } from 'expo-router'
-import { Provider } from './Provider'
-import { useTheme } from 'tamagui'
+SplashScreen.preventAutoHideAsync();
 
-export {
-  // Catch any errors thrown by the Layout component.
-  ErrorBoundary,
-} from 'expo-router'
+export { ErrorBoundary } from 'expo-router';
 
 export const unstable_settings = {
-  // Ensure that reloading on `/modal` keeps a back button present.
-  initialRouteName: '(tabs)',
-}
-
-// Prevent the splash screen from auto-hiding before asset loading is complete.
-SplashScreen.preventAutoHideAsync()
+  initialRouteName: 'splash',
+};
 
 export default function RootLayout() {
   const [interLoaded, interError] = useFonts({
     Inter: require('@tamagui/font-inter/otf/Inter-Medium.otf'),
     InterBold: require('@tamagui/font-inter/otf/Inter-Bold.otf'),
-  })
+  });
 
   useEffect(() => {
     if (interLoaded || interError) {
-      // Hide the splash screen after the fonts have loaded (or an error was returned) and the UI is ready.
-      SplashScreen.hideAsync()
+      SplashScreen.hideAsync();
     }
-  }, [interLoaded, interError])
+  }, [interLoaded, interError]);
 
   if (!interLoaded && !interError) {
-    return null
+    return null;
   }
 
   return (
-    <Providers>
-      <RootLayoutNav />
-    </Providers>
-  )
-}
-
-const Providers = ({ children }: { children: React.ReactNode }) => {
-  return <Provider>{children}</Provider>
+    <Provider>
+      <BalanceProvider> {/* ✅ wrap your layout in the BalanceProvider */}
+        <RootLayoutNav />
+      </BalanceProvider>
+    </Provider>
+  );
 }
 
 function RootLayoutNav() {
-  const colorScheme = useColorScheme()
-  const theme = useTheme()
+  const colorScheme = useColorScheme();
+  const router = useRouter();
+
   return (
-    <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-      <StatusBar style={colorScheme === 'dark' ? 'light' : 'dark'} />
-      <Stack>
+    <YStack flex={1} bg="#000">
+      <StatusBar style="light" backgroundColor="#000" />
+      <Stack
+        screenOptions={{
+          headerShown: false, // global default is no header
+          contentStyle: { backgroundColor: '#000' },
+        }}
+      >
+        <Stack.Screen name="splash" options={{ animation: 'fade' }} />
+        <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+
         <Stack.Screen
-          name="(tabs)"
+          name="auth/login"
           options={{
-            headerShown: false,
+            presentation: 'modal',
+            animation: 'slide_from_bottom',
+          }}
+        />
+        <Stack.Screen
+          name="auth/signup"
+          options={{
+            presentation: 'modal',
+            animation: 'slide_from_bottom',
           }}
         />
 
         <Stack.Screen
           name="modal"
           options={{
-            title: 'Tamagui + Expo',
+            title: 'DotVest',
             presentation: 'modal',
             animation: 'slide_from_right',
             gestureEnabled: true,
             gestureDirection: 'horizontal',
-            contentStyle: {
-              backgroundColor: theme.background.val,
-            },
+            headerShown: true,
+            headerStyle: { backgroundColor: '#1A1A1A' },
+            headerTintColor: '#D4AF37',
+          }}
+        />
+
+        <Stack.Screen
+          name="profile"
+          options={{
+            title: 'Profile',
+            headerShown: true,
+            headerStyle: { backgroundColor: '#000' },
+            headerTintColor: '#D4AF37',
+            headerTitleStyle: { fontWeight: '700' },
           }}
         />
       </Stack>
-    </ThemeProvider>
-  )
+    </YStack>
+  );
 }

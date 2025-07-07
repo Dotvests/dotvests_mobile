@@ -72,7 +72,7 @@ export default function TabLayout() {
                 shadowOpacity={0.3}
                 onPress={() => router.push("/profile")}
               >
-                <Text fontSize={16} fontWeight="300"  color="#000">
+                <Text fontSize={16} fontWeight="500"  color="#000">
                   A
                 </Text>
               </YStack>

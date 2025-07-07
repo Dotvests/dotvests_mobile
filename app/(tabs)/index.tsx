@@ -20,7 +20,6 @@ export default function Home() {
   const [currency, setCurrency] = useState<"NGN" | "USD">("NGN");
 
   const mockStocks = [
-  
     {
       name: "MTNN",
       price: 315.2,
@@ -148,7 +147,16 @@ export default function Home() {
               { label: "Withdraw", icon: "➖" },
               { label: "Transfer", icon: "↔️" },
             ].map(({ label, icon }) => (
-              <YStack key={label} items="center" gap="$1">
+              <YStack
+                key={label}
+                items="center"
+                gap="$1"
+                onPress={() => {
+                  if (label === "Deposit") router.push("/assets");
+                  else if (label === "Withdraw") router.push("/assets");
+                  else if (label === "Transfer") router.push("/assets");
+                }}
+              >
                 <YStack
                   width={40}
                   height={40}

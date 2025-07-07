@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "dotvest",
-    "slug": "dotvest",
+    "slug": "expo-router-example",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/dotvestlogo.jpg",

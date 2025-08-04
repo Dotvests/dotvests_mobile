@@ -1,34 +1,32 @@
 {
   "expo": {
-    "name": "dotvest",
+    "name": "DOTVESTS",
     "slug": "expo-router-example",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/dotvestlogo.jpg",
+    "icon": "./assets/images/icon.png",
     "scheme": "myapp",
     "userInterfaceStyle": "automatic",
     "splash": {
-      "image": "./assets/images/dotvestlogo.jpg",
+      "image": "./assets/images/logotsp.png",
       "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
+      "backgroundColor": "#000000"
     },
-    "assetBundlePatterns": [
-      "**/*"
-    ],
+    "assetBundlePatterns": ["**/*"],
     "ios": {
       "supportsTablet": true
     },
     "android": {
       "adaptiveIcon": {
-        "foregroundImage": "./assets/images/dotvestlogo.jpg",
-        "backgroundColor": "#ffffff"
+        "foregroundImage": "./assets/images/icon.png",
+        "backgroundColor": "#fff"
       },
       "package": "com.dotvest.app"
     },
     "web": {
       "bundler": "metro",
       "output": "static",
-      "favicon": "./assets/images/dotvestlogo.jpg"
+      "favicon": "./assets/images/icon.png"
     },
     "plugins": [
       "expo-router",

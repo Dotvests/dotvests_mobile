@@ -164,9 +164,9 @@ export default function Signup() {
                     mb="$3"
                   >
                     <Image
-                      source={require("../../assets/images/dotvestlogo.jpg")}
-                      width={36}
-                      height={36}
+                      source={require("../../assets/images/icon.png")}
+                      width={60}
+                      height={60}
                       borderRadius={18}
                     />
                   </YStack>
@@ -198,7 +198,6 @@ export default function Signup() {
                   <Button
                     flex={1}
                     bg="transparent"
-                    p="$3"
                     pressStyle={{ bg: "rgba(212, 175, 55, 0.1)" }}
                     onPress={() => router.push("/auth/login")}
                     style={{ borderRadius: 10 }}
@@ -508,7 +507,7 @@ export default function Signup() {
                   </Button>
 
                   {/* Social Buttons */}
-                  <YStack mt="$4" gap="$2">
+                  {/* <YStack mt="$4" gap="$2">
                     <Text
                       style={{ textAlign: "center" }}
                       color="rgba(255,255,255,0.6)"
@@ -547,8 +546,23 @@ export default function Signup() {
                         </Button>
                       ))}
                     </XStack>
-                  </YStack>
+                  </YStack> */}
                 </YStack>
+                <Text
+                  fontSize={14}
+                  color="rgba(255, 255, 255, 0.6)"
+                  style={{ textAlign: "center" }}
+                  mt="$6"
+                >
+                  Have an account?{" "}
+                  <Text
+                    color="#D4AF37"
+                    fontWeight="600"
+                    onPress={() => router.push("/auth/signup")}
+                  >
+                    Sign in here
+                  </Text>
+                </Text>
               </YStack>
             </LinearGradient>
           </YStack>

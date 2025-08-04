@@ -13,7 +13,7 @@ export  function Provider({ children, ...rest }: Omit<TamaguiProviderProps, 'con
   return (
     <TamaguiProvider
       config={customConfig}
-      defaultTheme={colorScheme === 'dark' ? 'dark' : 'light'}
+      defaultTheme="dark"
       {...rest}
     >
       <ToastProvider

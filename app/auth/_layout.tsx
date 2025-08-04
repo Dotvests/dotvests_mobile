@@ -7,7 +7,6 @@ import { useState, useEffect } from "react";
 import { Slot } from "expo-router";
 
 export default function AuthLayout() {
-  
   const [animateElements, setAnimateElements] = useState(false);
 
   useEffect(() => {
@@ -77,55 +76,14 @@ export default function AuthLayout() {
         px="$4"
         animation={animateElements ? "bouncy" : undefined}
         enterStyle={{ opacity: 0, y: -30 }}
-        style={{ animationDuration: "800ms" }}
+        style={{ animationDuration: "800ms", justifyContent: "center", alignItems: "center" }}
       >
-        <LinearGradient
-          colors={["rgba(26, 26, 26, 0.9)", "rgba(26, 26, 26, 0.7)"]}
-          start={[0, 0]}
-          end={[1, 1]}
-          style={{ borderRadius: 16, padding: 20 }}
-        >
-          <XStack items="center" gap="$3">
-            <YStack
-              width={50}
-              height={50}
-              bg="rgba(212, 175, 55, 0.1)"
-              style={{ borderRadius: 25 }}
-              justify="center"
-              items="center"
-              borderWidth={2}
-              borderColor="#D4AF37"
-              shadowColor="#D4AF37"
-              shadowOffset={{ width: 0, height: 0 }}
-              shadowRadius={15}
-              shadowOpacity={0.3}
-            >
-              <Image
-                source={require("../../assets/images/dotvestlogo.jpg")}
-                width={32}
-                height={32}
-                borderRadius={16}
-              />
-            </YStack>
-            <YStack flex={1}>
-              <Text
-                fontSize={26}
-                fontWeight="800"
-                color="#D4AF37"
-                letterSpacing={1.5}
-              >
-                DOTVEST
-              </Text>
-              <Text
-                fontSize={13}
-                color="rgba(255, 255, 255, 0.7)"
-                letterSpacing={0.5}
-              >
-                Decentralized Nigerian Stock Exchange
-              </Text>
-            </YStack>
-          </XStack>
-        </LinearGradient>
+        <Image
+          source={require("../../assets/images/logotsp.png")}
+          width={300}
+          height={120}
+          borderRadius={2}
+        />
       </YStack>
 
       {/* Scrollable Content */}

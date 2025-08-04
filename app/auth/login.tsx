@@ -113,9 +113,9 @@ export default function Login() {
                     mb="$3"
                   >
                     <Image
-                      source={require("../../assets/images/dotvestlogo.jpg")}
-                      width={36}
-                      height={36}
+                      source={require("../../assets/images/icon.png")}
+                      width={60}
+                      height={60}
                       borderRadius={18}
                     />
                   </YStack>
@@ -159,8 +159,7 @@ export default function Login() {
                   <Button
                     flex={1}
                     bg="transparent"
-                    p="$3"
-                    style={{ borderRadius: 10 }}
+                    style={{ borderRadius: 10, flex: 1 }}
                     pressStyle={{ bg: "rgba(212, 175, 55, 0.1)" }}
                     onPress={() => router.push("/auth/signup")}
                   >
@@ -350,7 +349,7 @@ export default function Login() {
                   </LinearGradient>
 
                   {/* Divider */}
-                  <XStack items="center" my="$6">
+                  {/* <XStack items="center" my="$6">
                     <YStack flex={1} height={1} bg="rgba(212, 175, 55, 0.3)" />
                     <Text
                       mx="$4"
@@ -360,10 +359,10 @@ export default function Login() {
                       or continue with
                     </Text>
                     <YStack flex={1} height={1} bg="rgba(212, 175, 55, 0.3)" />
-                  </XStack>
+                  </XStack> */}
 
                   {/* Social Login */}
-                  <XStack justify="center" gap="$3">
+                  {/* <XStack justify="center" gap="$3">
                     {socialButtons.map((social, i) => (
                       <Button
                         key={i}
@@ -394,7 +393,7 @@ export default function Login() {
                         <Text fontSize={24}>{social.icon}</Text>
                       </Button>
                     ))}
-                  </XStack>
+                  </XStack> */}
 
                   {/* Footer */}
                   <Text

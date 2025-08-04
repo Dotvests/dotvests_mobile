@@ -33,7 +33,7 @@ export default function TabLayout() {
             }}
           >
             <XStack items="center" justify="space-between">
-              <XStack items="center" gap="$3">
+              <XStack items="center" gap="$2">
                 <YStack
                   width={40}
                   height={40}
@@ -45,15 +45,15 @@ export default function TabLayout() {
                   borderColor="#D4AF37"
                 >
                   <Image
-                    source={require("../../assets/images/dotvestlogo.jpg")}
-                    width={24}
-                    height={24}
+                    source={require("../../assets/images/icon.png")}
+                    width={60}
+                    height={60}
                     borderRadius={12}
                   />
                 </YStack>
 
                 <Text fontSize={18} fontWeight="700" color="#D4AF37">
-                  Dotvest
+                  Dotvests
                 </Text>
               </XStack>
 

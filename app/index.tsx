@@ -39,7 +39,7 @@ export default function Splash() {
           style={{ marginBottom: 20 }}
         >
           <XStack items="center" gap="$1">
-            {['D', 'O', 'T', 'V', 'E', 'S', 'T'].map((letter, i) => (
+            {['D', 'O', 'T', 'V', 'E', 'S', 'T', 'S'].map((letter, i) => (
               <YStack
                 key={i}
                 animation="bouncy"

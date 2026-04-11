@@ -1,6 +1,9 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'https://api.example.com';
+// Get API URL from environment or use default
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
+
+console.log('🔗 API Base URL:', API_BASE_URL);
 
 class APIClient {
   private client: AxiosInstance;
@@ -17,11 +20,17 @@ class APIClient {
     // Add request interceptor for auth tokens
     this.client.interceptors.request.use(
       (config) => {
-        // TODO: Add auth token from storage/store
-        // const token = useAuthStore.getState().token;
-        // if (token) {
-        //   config.headers.Authorization = `Bearer ${token}`;
-        // }
+        // Add auth token from storage
+        try {
+          const { useAuthStore } = require('../store');
+          const token = useAuthStore.getState().token;
+          if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
+            console.log('🔐 Auth token added to request');
+          }
+        } catch (error) {
+          // Store not initialized yet
+        }
         return config;
       },
       (error) => {
@@ -31,11 +40,27 @@ class APIClient {
 
     // Add response interceptor for error handling
     this.client.interceptors.response.use(
-      (response) => response,
+      (response) => {
+        console.log('✅ API Response:', response.status, response.config.url);
+        return response;
+      },
       (error: AxiosError) => {
+        console.error('❌ API Error:', {
+          status: error.response?.status,
+          url: error.config?.url,
+          message: error.message,
+          data: error.response?.data,
+        });
+
         if (error.response?.status === 401) {
-          // TODO: Handle unauthorized - refresh token or logout
-          console.log('Unauthorized - clear auth');
+          // Handle unauthorized
+          try {
+            const { useAuthStore } = require('../store');
+            console.log('🔓 Clearing auth - token expired or invalid');
+            useAuthStore.getState().logout();
+          } catch (err) {
+            // Store not initialized
+          }
         }
         return Promise.reject(error);
       }

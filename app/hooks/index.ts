@@ -4,6 +4,7 @@ export { useMutation } from './useMutation';
 
 // Auth hooks
 export { useLogin, useSignup, useLogout } from './useAuth';
+export { useAuthNavigation } from './useAuthNavigation';
 
 // Stock hooks
 export {

@@ -1,0 +1,85 @@
+import { useEffect, useState } from 'react';
+import { useRouter, useSegments } from 'expo-router';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useAuthStore } from '../store';
+
+/**
+ * Hook to manage navigation based on auth state
+ * - First time: Show onboarding
+ * - Has token: Show app
+ * - No token: Show login
+ */
+export function useAuthNavigation() {
+  const router = useRouter();
+  const segments = useSegments();
+  const { token, hydrate, isLoading } = useAuthStore();
+  const [isCheckingAuth, setIsCheckingAuth] = useState(true);
+  const [onboardingCompleted, setOnboardingCompleted] = useState(false);
+
+  useEffect(() => {
+    const checkAuth = async () => {
+      try {
+        // Check if onboarding was completed
+        const onboardingDone = await AsyncStorage.getItem('onboarding_completed');
+        setOnboardingCompleted(!!onboardingDone);
+
+        // Hydrate auth state
+        await hydrate();
+      } catch (error) {
+        console.error('Error checking auth:', error);
+      } finally {
+        setIsCheckingAuth(false);
+      }
+    };
+
+    checkAuth();
+  }, [hydrate]);
+
+  // Navigation logic
+  useEffect(() => {
+    if (isCheckingAuth) return; // Still loading
+
+    const inAuthGroup = segments[0] === 'auth';
+    const inOnboardingGroup = segments[0] === 'onboarding';
+    const inAppGroup = segments[0] === '(tabs)';
+
+    if (!token) {
+      // No token - user needs to login
+      if (!onboardingCompleted) {
+        // First time - show onboarding
+        if (!inOnboardingGroup) {
+          router.replace('/onboarding');
+        }
+      } else {
+        // Returning user - show login
+        if (!inAuthGroup) {
+          router.replace('/auth/login');
+        }
+      }
+    } else {
+      // Has token - show app
+      if (!inAppGroup) {
+        router.replace('/(tabs)');
+      }
+    }
+  }, [token, onboardingCompleted, isCheckingAuth, segments]);
+
+  /**
+   * Mark onboarding as completed
+   */
+  const completeOnboarding = async () => {
+    try {
+      await AsyncStorage.setItem('onboarding_completed', 'true');
+      setOnboardingCompleted(true);
+    } catch (error) {
+      console.error('Error saving onboarding state:', error);
+    }
+  };
+
+  return {
+    isReady: !isCheckingAuth && !isLoading,
+    isAuthenticated: !!token,
+    onboardingCompleted,
+    completeOnboarding,
+  };
+}

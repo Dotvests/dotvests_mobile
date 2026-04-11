@@ -1,0 +1,88 @@
+import { YStack, Text, Button, XStack } from 'tamagui';
+import { useRouter } from 'expo-router';
+import { useState, useEffect } from 'react';
+
+export default function OnboardingScreen3() {
+  const router = useRouter();
+  const [animateElements, setAnimateElements] = useState(false);
+
+  useEffect(() => {
+    setTimeout(() => setAnimateElements(true), 300);
+  }, []);
+
+  return (
+    <YStack flex={1} bg="#000" p="$4" justify="space-between" pt="$12" pb="$6">
+      {/* Progress Indicator */}
+      <XStack gap="$2" mb="$6">
+        {[1, 2, 3].map((i) => (
+          <YStack
+            key={i}
+            flex={1}
+            height={4}
+            bg="#D4AF37"
+            borderRadius={2}
+          />
+        ))}
+      </XStack>
+
+      {/* Content */}
+      <YStack
+        flex={1}
+        justify="center"
+        animation={animateElements ? 'bouncy' : undefined}
+        enterStyle={{ opacity: 0, y: 30 }}
+        style={{ animationDuration: '600ms' }}
+      >
+        <Text fontSize={48} textAlign="center" mb="$4">
+          💎
+        </Text>
+        <Text
+          fontSize={28}
+          fontWeight="800"
+          color="#D4AF37"
+          textAlign="center"
+          mb="$3"
+          letterSpacing={-0.5}
+        >
+          Start Your Journey
+        </Text>
+        <Text
+          fontSize={16}
+          color="#FFF"
+          opacity={0.8}
+          textAlign="center"
+          lineHeight={24}
+        >
+          Join thousands of Africans investing in their future. Zero fees, zero limits.
+        </Text>
+      </YStack>
+
+      {/* Navigation */}
+      <YStack gap="$3">
+        <Button
+          size="$5"
+          bg="#D4AF37"
+          color="#000"
+          fontWeight="700"
+          borderRadius={12}
+          onPress={() => router.push('/auth/signup')}
+          pressStyle={{ scale: 0.98 }}
+        >
+          Create Account
+        </Button>
+        <Button
+          size="$5"
+          bg="transparent"
+          color="#D4AF37"
+          fontWeight="700"
+          borderRadius={12}
+          borderWidth={1}
+          borderColor="#D4AF37"
+          onPress={() => router.push('/auth/login')}
+        >
+          Log In
+        </Button>
+      </YStack>
+    </YStack>
+  );
+}

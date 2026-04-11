@@ -8,14 +8,11 @@ import { SplashScreen } from 'expo-router';
 import { useEffect } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BalanceProvider } from './context/balance-context';
+import { useAuthNavigation } from './hooks/useAuthNavigation';
 
 SplashScreen.preventAutoHideAsync();
 
 export { ErrorBoundary } from 'expo-router';
-
-export const unstable_settings = {
-  initialRouteName: 'splash',
-};
 
 export default function RootLayout() {
   const [interLoaded, interError] = useFonts({
@@ -35,7 +32,7 @@ export default function RootLayout() {
 
   return (
     <Provider>
-      <BalanceProvider> {/* ✅ wrap your layout in the BalanceProvider */}
+      <BalanceProvider>
         <RootLayoutNav />
       </BalanceProvider>
     </Provider>
@@ -44,35 +41,57 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
-  const router = useRouter();
+  const { isReady, isAuthenticated } = useAuthNavigation();
+
+  // Show loading screen while checking auth
+  if (!isReady) {
+    return (
+      <YStack flex={1} bg="#000" justify="center" items="center">
+        <StatusBar style="light" backgroundColor="#000" />
+        <Text color="#D4AF37" fontSize={16}>
+          Loading...
+        </Text>
+      </YStack>
+    );
+  }
 
   return (
     <YStack flex={1} bg="#000">
       <StatusBar style="light" backgroundColor="#000" />
       <Stack
         screenOptions={{
-          headerShown: false, // global default is no header
+          headerShown: false,
           contentStyle: { backgroundColor: '#000' },
         }}
       >
-        <Stack.Screen name="splash" options={{ animation: 'fade' }} />
-        <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
-
+        {/* Onboarding Screens */}
         <Stack.Screen
-          name="auth/login"
+          name="onboarding"
           options={{
-            presentation: 'modal',
-            animation: 'slide_from_bottom',
-          }}
-        />
-        <Stack.Screen
-          name="auth/signup"
-          options={{
-            presentation: 'modal',
-            animation: 'slide_from_bottom',
+            animationEnabled: true,
+            animationTypeForReplace: isAuthenticated ? 'fade' : 'slide_from_right',
           }}
         />
 
+        {/* Auth Screens */}
+        <Stack.Screen
+          name="auth"
+          options={{
+            animationEnabled: true,
+            animationTypeForReplace: isAuthenticated ? 'fade' : 'slide_from_right',
+          }}
+        />
+
+        {/* App Screens */}
+        <Stack.Screen
+          name="(tabs)"
+          options={{
+            animationEnabled: true,
+            animationTypeForReplace: !isAuthenticated ? 'fade' : 'slide_from_right',
+          }}
+        />
+
+        {/* Modal Screens */}
         <Stack.Screen
           name="modal"
           options={{

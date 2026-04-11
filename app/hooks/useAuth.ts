@@ -23,11 +23,14 @@ export function useLogin() {
 
 export function useSignup() {
   const { setToken, setUser, setError } = useAuthStore();
+  const { completeOnboarding } = useAuthNavigation();
 
   return useMutation({
     mutationFn: (credentials: SignupPayload) => authService.signup(credentials),
-    onSuccess: (response) => {
+    onSuccess: async (response) => {
       if (response.success && response.token && response.user) {
+        // Mark onboarding as completed
+        await completeOnboarding();
         setToken(response.token);
         setUser(response.user);
         setError(null);
@@ -38,6 +41,27 @@ export function useSignup() {
     },
   });
 }
+
+/**
+ * Get auth navigation helper
+ */
+export function useAuthNavigation() {
+  const router = useRouter();
+  const { token } = useAuthStore();
+
+  const completeOnboarding = async () => {
+    try {
+      await AsyncStorage.setItem('onboarding_completed', 'true');
+    } catch (error) {
+      console.error('Error saving onboarding state:', error);
+    }
+  };
+
+  return { completeOnboarding };
+}
+
+// Import AsyncStorage
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export function useLogout() {
   const { logout: clearAuth } = useAuthStore();

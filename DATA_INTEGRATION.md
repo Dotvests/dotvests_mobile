@@ -44,7 +44,7 @@ They normalize API responses to UI models:
   changeValue: "+17.50",
   marketCap: "₦341.2B",
   volume: "2.4M",
-  logo: require('../../assets/images/dotvestlogo.jpg'),
+  logo: require('../../../assets/images/dotvestlogo.jpg'),
   sector: "Financial Technology"
 }
 ```

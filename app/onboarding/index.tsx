@@ -42,7 +42,7 @@ export default function OnboardingWelcome() {
           items="center"
         >
           <Image
-            source={require('../../assets/images/dotvestlogo.jpg')}
+            source={require('../../../assets/images/dotvestlogo.jpg')}
             width={200}
             height={80}
             style={{ borderRadius: 12 }}

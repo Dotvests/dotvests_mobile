@@ -53,17 +53,17 @@ export function transformStocks(apiStocks: ApiStock[]): StockUI[] {
  */
 function getStockLogo(ticker: string) {
   const logoMap: Record<string, any> = {
-    DTV: require('../../assets/images/dotvestlogo.jpg'),
-    DANGOTE: require('../../assets/images/dangotelogo.jpg'),
-    GTB: require('../../assets/images/gtbanklogo.jpg'),
-    ZENITH: require('../../assets/images/zenithbanklogo.jpg'),
-    MTN: require('../../assets/images/mtnlogo.jpg'),
-    ORUBANK: require('../../assets/images/orubank.jpeg'),
-    TELCO: require('../../assets/images/telco.jpeg'),
-    TSP: require('../../assets/images/logotsp.png'),
+    DTV: require('../../../assets/images/dotvestlogo.jpg'),
+    DANGOTE: require('../../../assets/images/dangotelogo.jpg'),
+    GTB: require('../../../assets/images/gtbanklogo.jpg'),
+    ZENITH: require('../../../assets/images/zenithbanklogo.jpg'),
+    MTN: require('../../../assets/images/mtnlogo.jpg'),
+    ORUBANK: require('../../../assets/images/orubank.jpeg'),
+    TELCO: require('../../../assets/images/telco.jpeg'),
+    TSP: require('../../../assets/images/logotsp.png'),
   };
 
-  return logoMap[ticker] || require('../../assets/images/favicon.png');
+  return logoMap[ticker] || require('../../../assets/images/favicon.png');
 }
 
 /**

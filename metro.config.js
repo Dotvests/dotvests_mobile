@@ -9,9 +9,11 @@ const path = require('path')
 const config = getDefaultConfig(__dirname, {
   // [Web-only]: Enables CSS support in Metro.
   isCSSEnabled: true,
+  projectRoot: __dirname,
 })
 
 config.resolver.sourceExts.push('mjs')
+config.resolver.assetExts.push('jpg', 'jpeg', 'png', 'gif', 'ttf', 'otf', 'webp')
 
 // Add path alias support for @/ imports
 config.resolver.extraNodeModules = new Proxy(

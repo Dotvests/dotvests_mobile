@@ -1,14 +1,15 @@
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { DotvestUser } from '../api/services/authService';
 
 interface AuthState {
   token: string | null;
-  user: any | null;
+  user: DotvestUser | null;
   isLoading: boolean;
   error: string | null;
 
   setToken: (token: string | null) => void;
-  setUser: (user: any) => void;
+  setUser: (user: DotvestUser | null) => void;
   setError: (error: string | null) => void;
   setIsLoading: (loading: boolean) => void;
   logout: () => void;
@@ -30,7 +31,14 @@ export const useAuthStore = create<AuthState>((set) => ({
     }
   },
 
-  setUser: (user) => set({ user }),
+  setUser: (user) => {
+    set({ user });
+    if (user) {
+      AsyncStorage.setItem('user', JSON.stringify(user));
+    } else {
+      AsyncStorage.removeItem('user');
+    }
+  },
 
   setError: (error) => set({ error }),
 

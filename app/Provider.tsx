@@ -5,7 +5,7 @@ import { CurrentToast } from './CurrentToast';
 import { config } from '../tamagui.config';
 import { QueryProvider } from './providers/QueryProvider';
 import { useAuthStore } from './store';
-import { useEffect } from 'react';
+import { useEffect  } from 'react';
 
 // Use the default config directly to avoid type errors with Variable types
 const customConfig = config;

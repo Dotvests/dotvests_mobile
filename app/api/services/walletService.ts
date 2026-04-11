@@ -1,87 +1,59 @@
 import apiClient from '../client';
-import { ApiResponse } from '../types/api';
-import {
-  Wallet,
-  Transaction,
-  DepositRequest,
-  WithdrawalRequest,
-  PaginationParams,
-  PaginatedList,
-} from '../../types/models';
+
+export interface Wallet {
+  id: number;
+  user_id: number;
+  balance: number;
+  currency: string;
+}
+
+export interface Transaction {
+  id: number;
+  type: 'deposit' | 'withdrawal';
+  amount: number;
+  description: string;
+  reference: string;
+}
 
 export const walletService = {
   // Get wallet details
   getWallet: async () => {
-    const response = await apiClient.get<ApiResponse<Wallet>>('/api/wallet');
+    const response = await apiClient.get<{
+      success: boolean;
+      wallet: Wallet;
+    }>('/api/wallet');
     return response.data;
   },
 
-  // Get wallet balance
-  getBalance: async () => {
-    const response = await apiClient.get<ApiResponse<{ balance: number }>>(
-      '/api/wallet/balance'
-    );
+  // Deposit funds
+  deposit: async (amount: number) => {
+    const response = await apiClient.post<{
+      success: boolean;
+      message: string;
+      new_balance: number;
+      reference: string;
+    }>('/api/wallet/deposit', { amount });
+    return response.data;
+  },
+
+  // Withdraw funds
+  withdraw: async (amount: number) => {
+    const response = await apiClient.post<{
+      success: boolean;
+      message: string;
+      new_balance: number;
+      reference: string;
+    }>('/api/wallet/withdraw', { amount });
     return response.data;
   },
 
   // Get transaction history
-  getTransactions: async (params?: PaginationParams) => {
-    const response = await apiClient.get<
-      ApiResponse<PaginatedList<Transaction>>
-    >('/api/wallet/transactions', { params });
-    return response.data;
-  },
-
-  // Get specific transaction
-  getTransaction: async (id: string) => {
-    const response = await apiClient.get<ApiResponse<Transaction>>(
-      `/api/wallet/transactions/${id}`
-    );
-    return response.data;
-  },
-
-  // Initiate deposit
-  initiateDeposit: async (data: DepositRequest) => {
-    const response = await apiClient.post<
-      ApiResponse<{ paymentUrl?: string; transactionId: string }>
-    >('/api/wallet/deposit', data);
-    return response.data;
-  },
-
-  // Confirm deposit
-  confirmDeposit: async (transactionId: string) => {
-    const response = await apiClient.post<ApiResponse<Transaction>>(
-      `/api/wallet/deposit/${transactionId}/confirm`
-    );
-    return response.data;
-  },
-
-  // Initiate withdrawal
-  initiateWithdrawal: async (data: WithdrawalRequest) => {
-    const response = await apiClient.post<ApiResponse<Transaction>>(
-      '/api/wallet/withdraw',
-      data
-    );
-    return response.data;
-  },
-
-  // Get withdrawal methods
-  getWithdrawalMethods: async () => {
-    const response = await apiClient.get<
-      ApiResponse<
-        Array<{ id: string; name: string; type: string; details: string }>
-      >
-    >('/api/wallet/withdrawal-methods');
-    return response.data;
-  },
-
-  // Get deposit methods
-  getDepositMethods: async () => {
-    const response = await apiClient.get<
-      ApiResponse<
-        Array<{ id: string; name: string; type: string; details: string }>
-      >
-    >('/api/wallet/deposit-methods');
+  getTransactions: async () => {
+    const response = await apiClient.get<{
+      success: boolean;
+      count: number;
+      transactions: Transaction[];
+    }>('/api/wallet/transactions');
     return response.data;
   },
 };

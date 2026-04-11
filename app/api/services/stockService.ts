@@ -1,97 +1,61 @@
 import apiClient from '../client';
-import { ApiResponse } from '../types/api';
-import {
-  Stock,
-  StockDetails,
-  PaginationParams,
-  PaginatedList,
-} from '../../types/models';
+
+export interface Stock {
+  id: number;
+  name: string;
+  ticker: string;
+  price: number;
+  sector?: string;
+}
+
+export interface StockDetails extends Stock {
+  previous_price: number;
+  change?: number;
+}
 
 export const stockService = {
-  // Get all stocks with pagination
-  getStocks: async (params?: PaginationParams) => {
-    const response = await apiClient.get<ApiResponse<PaginatedList<Stock>>>(
-      '/api/stocks',
-      { params }
-    );
+  // Get all stocks
+  getStocks: async () => {
+    const response = await apiClient.get<{
+      success: boolean;
+      count: number;
+      stocks: Stock[];
+    }>('/api/stocks');
     return response.data;
   },
 
-  // Get single stock details
-  getStock: async (id: string) => {
-    const response = await apiClient.get<ApiResponse<StockDetails>>(
-      `/api/stocks/${id}`
-    );
+  // Get single stock by ticker
+  getStock: async (ticker: string) => {
+    const response = await apiClient.get<{
+      success: boolean;
+      stock: StockDetails;
+    }>(`/api/stocks/${ticker}`);
     return response.data;
   },
 
-  // Search stocks
-  searchStocks: async (query: string, params?: PaginationParams) => {
-    const response = await apiClient.get<ApiResponse<PaginatedList<Stock>>>(
-      '/api/stocks/search',
-      { params: { ...params, q: query } }
-    );
-    return response.data;
-  },
-
-  // Get trending stocks
-  getTrendingStocks: async (limit: number = 10) => {
-    const response = await apiClient.get<ApiResponse<Stock[]>>(
-      '/api/stocks/trending',
-      { params: { limit } }
-    );
-    return response.data;
-  },
-
-  // Get stocks by sector
-  getStocksBySector: async (sector: string, params?: PaginationParams) => {
-    const response = await apiClient.get<ApiResponse<PaginatedList<Stock>>>(
-      `/api/stocks/sector/${sector}`,
-      { params }
-    );
-    return response.data;
-  },
-
-  // Get stock price history
-  getPriceHistory: async (
-    id: string,
-    period: 'DAY' | 'WEEK' | 'MONTH' | 'YEAR' | 'ALL' = 'MONTH'
-  ) => {
-    const response = await apiClient.get<
-      ApiResponse<
-        Array<{
-          date: string;
-          price: number;
-          high: number;
-          low: number;
-          volume: number;
-        }>
-      >
-    >(`/api/stocks/${id}/history`, { params: { period } });
-    return response.data;
-  },
-
-  // Get watchlist (favorite stocks)
+  // Get watchlist
   getWatchlist: async () => {
-    const response = await apiClient.get<ApiResponse<Stock[]>>(
-      '/api/stocks/watchlist'
-    );
+    const response = await apiClient.get<{
+      success: boolean;
+      count: number;
+      watchlist: Stock[];
+    }>('/api/stocks/watchlist/me');
     return response.data;
   },
 
   // Add to watchlist
-  addToWatchlist: async (stockId: string) => {
-    const response = await apiClient.post<ApiResponse<{ message: string }>>(
-      '/api/stocks/watchlist',
-      { stockId }
+  addToWatchlist: async (stock_id: number) => {
+    const response = await apiClient.post<{ success: boolean; message: string }>(
+      '/api/stocks/watchlist/add',
+      { stock_id }
     );
     return response.data;
   },
 
   // Remove from watchlist
-  removeFromWatchlist: async (stockId: string) => {
-    const response = await apiClient.delete<ApiResponse<{ message: string }>>(
-      `/api/stocks/watchlist/${stockId}`
+  removeFromWatchlist: async (stock_id: number) => {
+    const response = await apiClient.delete<{ success: boolean; message: string }>(
+      `/api/stocks/watchlist/${stock_id}`
     );
     return response.data;
   },

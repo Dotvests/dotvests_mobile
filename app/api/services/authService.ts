@@ -1,58 +1,52 @@
 import apiClient from '../client';
-import { ApiResponse } from '../types/api';
-import {
-  LoginCredentials,
-  SignupCredentials,
-  AuthResponse,
-  User,
-} from '../../types/models';
+
+export interface LoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface SignupPayload {
+  full_name: string;
+  email: string;
+  phone: string;
+  password: string;
+}
+
+export interface DotvestUser {
+  id: number;
+  full_name: string;
+  email: string;
+  kyc_status?: string;
+  phone?: string;
+}
+
+export interface AuthResponse {
+  success: boolean;
+  message: string;
+  token: string;
+  user: DotvestUser;
+}
 
 export const authService = {
-  login: async (credentials: LoginCredentials) => {
-    const response = await apiClient.post<ApiResponse<AuthResponse>>(
+  login: async (credentials: LoginPayload) => {
+    const response = await apiClient.post<AuthResponse>(
       '/api/auth/login',
       credentials
     );
     return response.data;
   },
 
-  signup: async (credentials: SignupCredentials) => {
-    const response = await apiClient.post<ApiResponse<AuthResponse>>(
+  signup: async (credentials: SignupPayload) => {
+    const response = await apiClient.post<AuthResponse>(
       '/api/auth/register',
       credentials
     );
     return response.data;
   },
 
-  logout: async () => {
-    const response = await apiClient.post<ApiResponse<null>>('/api/auth/logout');
-    return response.data;
-  },
-
-  refreshToken: async () => {
-    const response = await apiClient.post<ApiResponse<{ token: string }>>(
-      '/api/auth/refresh'
-    );
-    return response.data;
-  },
-
   getCurrentUser: async () => {
-    const response = await apiClient.get<ApiResponse<User>>('/api/auth/me');
-    return response.data;
-  },
-
-  updateProfile: async (data: Partial<User>) => {
-    const response = await apiClient.put<ApiResponse<User>>(
-      '/api/auth/profile',
-      data
-    );
-    return response.data;
-  },
-
-  changePassword: async (oldPassword: string, newPassword: string) => {
-    const response = await apiClient.post<ApiResponse<null>>(
-      '/api/auth/change-password',
-      { oldPassword, newPassword }
+    const response = await apiClient.get<{ success: boolean; user: DotvestUser }>(
+      '/api/auth/me'
     );
     return response.data;
   },

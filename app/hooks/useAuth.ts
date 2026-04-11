@@ -1,18 +1,17 @@
 import { useMutation } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
-import { authService } from '../api/services';
+import { authService, LoginPayload, SignupPayload } from '../api/services/authService';
 import { useAuthStore } from '../store';
-import { LoginCredentials, SignupCredentials } from '../types/models';
 
 export function useLogin() {
   const { setToken, setUser, setError } = useAuthStore();
 
   return useMutation({
-    mutationFn: (credentials: LoginCredentials) => authService.login(credentials),
-    onSuccess: (data) => {
-      if (data.data) {
-        setToken(data.data.token);
-        setUser(data.data.user);
+    mutationFn: (credentials: LoginPayload) => authService.login(credentials),
+    onSuccess: (response) => {
+      if (response.success && response.token && response.user) {
+        setToken(response.token);
+        setUser(response.user);
         setError(null);
       }
     },
@@ -26,11 +25,11 @@ export function useSignup() {
   const { setToken, setUser, setError } = useAuthStore();
 
   return useMutation({
-    mutationFn: (credentials: SignupCredentials) => authService.signup(credentials),
-    onSuccess: (data) => {
-      if (data.data) {
-        setToken(data.data.token);
-        setUser(data.data.user);
+    mutationFn: (credentials: SignupPayload) => authService.signup(credentials),
+    onSuccess: (response) => {
+      if (response.success && response.token && response.user) {
+        setToken(response.token);
+        setUser(response.user);
         setError(null);
       }
     },
@@ -44,9 +43,9 @@ export function useLogout() {
   const { logout: clearAuth } = useAuthStore();
 
   return useMutation({
-    mutationFn: () => authService.logout(),
-    onSuccess: () => {
+    mutationFn: async () => {
       clearAuth();
+      return { success: true };
     },
   });
 }

@@ -1,77 +1,39 @@
 import apiClient from '../client';
-import { ApiResponse } from '../types/api';
-import {
-  Order,
-  CreateOrderRequest,
-  PaginationParams,
-  PaginatedList,
-} from '../../types/models';
+
+export interface Order {
+  id: number;
+  stock_name: string;
+  ticker: string;
+  type: 'buy' | 'sell';
+  quantity: number;
+  total: number;
+}
+
+export interface PlaceOrderPayload {
+  stock_id: number;
+  type: 'buy' | 'sell';
+  quantity: number;
+  price: number;
+}
 
 export const orderService = {
-  // Get user's orders
-  getOrders: async (params?: PaginationParams) => {
-    const response = await apiClient.get<ApiResponse<PaginatedList<Order>>>(
-      '/api/orders',
-      { params }
-    );
+  // Place order (buy/sell)
+  placeOrder: async (data: PlaceOrderPayload) => {
+    const response = await apiClient.post<{
+      success: boolean;
+      message: string;
+      order: Order;
+    }>('/api/orders/place', data);
     return response.data;
   },
 
-  // Get single order
-  getOrder: async (id: string) => {
-    const response = await apiClient.get<ApiResponse<Order>>(`/api/orders/${id}`);
-    return response.data;
-  },
-
-  // Create order (buy/sell)
-  createOrder: async (data: CreateOrderRequest) => {
-    const response = await apiClient.post<ApiResponse<Order>>(
-      '/api/orders',
-      data
-    );
-    return response.data;
-  },
-
-  // Update order (cancel, modify)
-  updateOrder: async (id: string, data: Partial<CreateOrderRequest>) => {
-    const response = await apiClient.put<ApiResponse<Order>>(
-      `/api/orders/${id}`,
-      data
-    );
-    return response.data;
-  },
-
-  // Cancel order
-  cancelOrder: async (id: string) => {
-    const response = await apiClient.post<ApiResponse<Order>>(
-      `/api/orders/${id}/cancel`
-    );
-    return response.data;
-  },
-
-  // Get order history
-  getOrderHistory: async (params?: PaginationParams) => {
-    const response = await apiClient.get<ApiResponse<PaginatedList<Order>>>(
-      '/api/orders/history',
-      { params }
-    );
-    return response.data;
-  },
-
-  // Get pending orders
-  getPendingOrders: async () => {
-    const response = await apiClient.get<ApiResponse<Order[]>>(
-      '/api/orders/pending'
-    );
-    return response.data;
-  },
-
-  // Get completed orders
-  getCompletedOrders: async (params?: PaginationParams) => {
-    const response = await apiClient.get<ApiResponse<PaginatedList<Order>>>(
-      '/api/orders/completed',
-      { params }
-    );
+  // Get user's order history
+  getMyOrders: async () => {
+    const response = await apiClient.get<{
+      success: boolean;
+      count: number;
+      orders: Order[];
+    }>('/api/orders/my-orders');
     return response.data;
   },
 };

@@ -482,26 +482,58 @@ export default function Signup() {
                   </YStack>
 
                   {/* Accept Terms */}
-                  <XStack items="center" gap="$2">
+                  <XStack
+                    items="center"
+                    gap="$2"
+                    onPress={() => setAcceptTerms(!acceptTerms)}
+                    paddingVertical="$2"
+                    paddingHorizontal="$2"
+                    borderRadius={8}
+                    bg="rgba(212, 175, 55, 0.05)"
+                    hoverStyle={{ bg: "rgba(212, 175, 55, 0.1)" }}
+                    pressStyle={{ bg: "rgba(212, 175, 55, 0.15)" }}
+                    cursor="pointer"
+                  >
                     <Checkbox
                       size="$3"
                       checked={acceptTerms}
                       onCheckedChange={() => setAcceptTerms(!acceptTerms)}
+                      disabled={false}
                     />
-                    <Text color="rgba(255,255,255,0.6)" fontSize={13}>
+                    <Text color="rgba(255,255,255,0.7)" fontSize={13} flex={1}>
                       I agree to the Terms & Conditions
                     </Text>
                   </XStack>
+
+                  {/* Validation Feedback */}
+                  {!isFormValid() && (
+                    <Text fontSize={12} color="rgba(255, 107, 56, 0.8)" fontWeight="500">
+                      {!formData.email ? "Email is required • " : ""}
+                      {!formData.password ? "Password is required • " : ""}
+                      {!formData.confirmPassword ? "Confirm password • " : ""}
+                      {formData.password !== formData.confirmPassword && formData.password && formData.confirmPassword ? "Passwords don't match • " : ""}
+                      {passwordStrength < 3 ? "Password too weak • " : ""}
+                      {!acceptTerms ? "Accept terms" : ""}
+                    </Text>
+                  )}
 
                   {/* Submit Button */}
                   <Button
                     onPress={handleSubmit}
                     disabled={!isFormValid() || isLoading}
-                    themeInverse
                     size="$4"
-                    bg="#D4AF37"
+                    width="100%"
+                    borderRadius={10}
+                    borderWidth={0}
+                    opacity={!isFormValid() || isLoading ? 0.5 : 1}
+                    bg={!isFormValid() || isLoading ? "rgba(212, 175, 55, 0.5)" : "#D4AF37"}
                     color="#000"
-                    style={{ borderRadius: 10 }}
+                    fontWeight="700"
+                    fontSize={16}
+                    pressStyle={{
+                      bg: isFormValid() && !isLoading ? "#FFD700" : undefined,
+                      scale: isFormValid() && !isLoading ? 0.98 : 1,
+                    }}
                   >
                     {isLoading ? "Creating account..." : "Create Account"}
                   </Button>

@@ -4,6 +4,7 @@
  */
 const { getDefaultConfig } = require('expo/metro-config')
 const { withTamagui } = require('@tamagui/metro-plugin')
+const path = require('path')
 
 const config = getDefaultConfig(__dirname, {
   // [Web-only]: Enables CSS support in Metro.
@@ -11,6 +12,19 @@ const config = getDefaultConfig(__dirname, {
 })
 
 config.resolver.sourceExts.push('mjs')
+
+// Add path alias support for @/ imports
+config.resolver.extraNodeModules = new Proxy(
+  {},
+  {
+    get: (target, name) => {
+      if (name === '@') {
+        return path.join(__dirname)
+      }
+      return path.join(__dirname, `node_modules/${name}`)
+    },
+  }
+)
 
 module.exports = withTamagui(config, {
   components: ['tamagui'],

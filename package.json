@@ -18,10 +18,13 @@
     "preset": "jest-expo"
   },
   "dependencies": {
+    "@react-native-async-storage/async-storage": "^3.0.2",
     "@react-navigation/native": "^6.1.17",
     "@tamagui/config": "^1.129.0",
     "@tamagui/lucide-icons": "^1.129.0",
     "@tamagui/toast": "^1.129.0",
+    "@tanstack/react-query": "^5.97.0",
+    "axios": "^1.15.0",
     "babel-preset-expo": "~13.0.0",
     "burnt": "^0.12.2",
     "expo": "53.0.17",
@@ -43,7 +46,8 @@
     "react-native-screens": "~4.11.1",
     "react-native-svg": "15.11.2",
     "react-native-web": "^0.20.0",
-    "tamagui": "^1.129.0"
+    "tamagui": "^1.129.0",
+    "zustand": "^5.0.12"
   },
   "devDependencies": {
     "@babel/core": "^7.24.6",

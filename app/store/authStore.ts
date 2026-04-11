@@ -1,0 +1,61 @@
+import { create } from 'zustand';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+
+interface AuthState {
+  token: string | null;
+  user: any | null;
+  isLoading: boolean;
+  error: string | null;
+
+  setToken: (token: string | null) => void;
+  setUser: (user: any) => void;
+  setError: (error: string | null) => void;
+  setIsLoading: (loading: boolean) => void;
+  logout: () => void;
+  hydrate: () => Promise<void>;
+}
+
+export const useAuthStore = create<AuthState>((set) => ({
+  token: null,
+  user: null,
+  isLoading: false,
+  error: null,
+
+  setToken: (token) => {
+    set({ token });
+    if (token) {
+      AsyncStorage.setItem('auth_token', token);
+    } else {
+      AsyncStorage.removeItem('auth_token');
+    }
+  },
+
+  setUser: (user) => set({ user }),
+
+  setError: (error) => set({ error }),
+
+  setIsLoading: (loading) => set({ isLoading: loading }),
+
+  logout: () => {
+    set({ token: null, user: null, error: null });
+    AsyncStorage.removeItem('auth_token');
+    AsyncStorage.removeItem('user');
+  },
+
+  hydrate: async () => {
+    try {
+      set({ isLoading: true });
+      const token = await AsyncStorage.getItem('auth_token');
+      const user = await AsyncStorage.getItem('user');
+
+      set({
+        token,
+        user: user ? JSON.parse(user) : null,
+        isLoading: false,
+      });
+    } catch (error) {
+      console.error('Failed to hydrate auth store:', error);
+      set({ isLoading: false, error: 'Failed to load session' });
+    }
+  },
+}));

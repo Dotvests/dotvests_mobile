@@ -15,14 +15,31 @@ export default function OnboardingScreen3() {
     try {
       console.log('Create account button pressed');
       // Mark onboarding as complete
-      await AsyncStorage.setItem('onboarding_completed', 'true');
-      console.log('Onboarding marked complete');
+      let retries = 3;
+      while (retries > 0) {
+        try {
+          await AsyncStorage.setItem('onboarding_completed', 'true');
+          console.log('Onboarding marked complete');
+          break;
+        } catch (err) {
+          retries--;
+          if (retries > 0) {
+            console.warn('AsyncStorage not ready, retrying...');
+            await new Promise(resolve => setTimeout(resolve, 100));
+          } else {
+            throw err;
+          }
+        }
+      }
       // Navigate to signup
       console.log('Navigating to signup');
       router.push('/auth/signup');
       console.log('Navigation called');
     } catch (error) {
       console.error('Error in handleCreateAccount:', error);
+      // Still navigate even if AsyncStorage fails
+      console.log('Navigating to signup despite error');
+      router.push('/auth/signup');
     }
   };
 

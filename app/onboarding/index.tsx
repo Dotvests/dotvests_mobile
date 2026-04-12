@@ -43,9 +43,9 @@ export default function OnboardingWelcome() {
         >
           <Image
             source={require('../../assets/images/logo.png')}
-            width={200}
-            height={80}
-            style={{ borderRadius: 12 }}
+            width={40}
+            height={16}
+            style={{ borderRadius: 4 }}
           />
         </YStack>
 

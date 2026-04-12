@@ -39,30 +39,37 @@ export function useAuthNavigation() {
   useEffect(() => {
     if (isCheckingAuth) return; // Still loading
 
-    const inAuthGroup = segments[0] === 'auth';
-    const inOnboardingGroup = segments[0] === 'onboarding';
-    const inAppGroup = segments[0] === '(tabs)';
+    try {
+      const inAuthGroup = segments?.[0] === 'auth';
+      const inOnboardingGroup = segments?.[0] === 'onboarding';
+      const inAppGroup = segments?.[0] === '(tabs)';
 
-    if (!token) {
-      // No token - user needs to login
-      if (!onboardingCompleted) {
-        // First time - show onboarding
-        if (!inOnboardingGroup) {
-          router.replace('/onboarding');
+      if (!token) {
+        // No token - user needs to login
+        if (!onboardingCompleted) {
+          // First time - show onboarding
+          if (!inOnboardingGroup) {
+            console.log('Navigating to onboarding');
+            router.replace('/onboarding');
+          }
+        } else {
+          // Returning user - show login
+          if (!inAuthGroup) {
+            console.log('Navigating to login');
+            router.replace('/auth/login');
+          }
         }
       } else {
-        // Returning user - show login
-        if (!inAuthGroup) {
-          router.replace('/auth/login');
+        // Has token - show app
+        if (!inAppGroup) {
+          console.log('Navigating to app');
+          router.replace('/(tabs)');
         }
       }
-    } else {
-      // Has token - show app
-      if (!inAppGroup) {
-        router.replace('/(tabs)');
-      }
+    } catch (error) {
+      console.error('Navigation error:', error);
     }
-  }, [token, onboardingCompleted, isCheckingAuth, segments]);
+  }, [token, onboardingCompleted, isCheckingAuth, segments, router]);
 
   /**
    * Mark onboarding as completed

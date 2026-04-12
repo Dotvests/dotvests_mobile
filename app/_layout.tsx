@@ -9,10 +9,23 @@ import { useEffect } from 'react';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BalanceProvider } from './context/balance-context';
 import { useAuthNavigation } from './hooks/useAuthNavigation';
+import { View } from 'react-native';
 
 SplashScreen.preventAutoHideAsync();
 
-export { ErrorBoundary } from 'expo-router';
+export function ErrorBoundary() {
+  return (
+    <YStack flex={1} bg="#000" justify="center" items="center" p="$4">
+      <StatusBar style="light" backgroundColor="#000" />
+      <Text color="#FF6838" fontSize={18} fontWeight="bold" mb="$4">
+        App Error
+      </Text>
+      <Text color="#FFF" fontSize={14} textAlign="center" opacity={0.8}>
+        The app encountered an error. Please restart the app.
+      </Text>
+    </YStack>
+  );
+}
 
 export default function RootLayout() {
   const [interLoaded, interError] = useFonts({

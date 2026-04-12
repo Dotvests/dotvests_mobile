@@ -12,10 +12,18 @@ export default function OnboardingScreen3() {
   }, []);
 
   const handleCreateAccount = async () => {
-    // Mark onboarding as complete
-    await AsyncStorage.setItem('onboarding_completed', 'true');
-    // Navigate to signup
-    router.push('/auth/signup');
+    try {
+      console.log('Create account button pressed');
+      // Mark onboarding as complete
+      await AsyncStorage.setItem('onboarding_completed', 'true');
+      console.log('Onboarding marked complete');
+      // Navigate to signup
+      console.log('Navigating to signup');
+      router.push('/auth/signup');
+      console.log('Navigation called');
+    } catch (error) {
+      console.error('Error in handleCreateAccount:', error);
+    }
   };
 
   return (
@@ -73,7 +81,10 @@ export default function OnboardingScreen3() {
           color="#000"
           fontWeight="700"
           borderRadius={12}
-          onPress={handleCreateAccount}
+          onPress={() => {
+            console.log('Button pressed');
+            handleCreateAccount();
+          }}
           pressStyle={{ scale: 0.98 }}
         >
           Create Account

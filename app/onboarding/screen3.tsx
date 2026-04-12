@@ -1,46 +1,20 @@
 import { YStack, Text, Button, XStack } from 'tamagui';
 import { useRouter } from 'expo-router';
 import { useState, useEffect } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useAuthStore } from '../store';
 
 export default function OnboardingScreen3() {
   const router = useRouter();
+  const setOnboardingCompleted = useAuthStore((state) => state.setOnboardingCompleted);
   const [animateElements, setAnimateElements] = useState(false);
 
   useEffect(() => {
     setTimeout(() => setAnimateElements(true), 300);
   }, []);
 
-  const handleCreateAccount = async () => {
-    try {
-      console.log('Create account button pressed');
-      // Mark onboarding as complete
-      let retries = 3;
-      while (retries > 0) {
-        try {
-          await AsyncStorage.setItem('onboarding_completed', 'true');
-          console.log('Onboarding marked complete');
-          break;
-        } catch (err) {
-          retries--;
-          if (retries > 0) {
-            console.warn('AsyncStorage not ready, retrying...');
-            await new Promise(resolve => setTimeout(resolve, 100));
-          } else {
-            throw err;
-          }
-        }
-      }
-      // Navigate to signup
-      console.log('Navigating to signup');
-      router.push('/auth/signup');
-      console.log('Navigation called');
-    } catch (error) {
-      console.error('Error in handleCreateAccount:', error);
-      // Still navigate even if AsyncStorage fails
-      console.log('Navigating to signup despite error');
-      router.push('/auth/signup');
-    }
+  const handleCreateAccount = () => {
+    setOnboardingCompleted(true);
+    router.push('/auth/signup');
   };
 
   return (
@@ -98,10 +72,7 @@ export default function OnboardingScreen3() {
           color="#000"
           fontWeight="700"
           borderRadius={12}
-          onPress={() => {
-            console.log('Button pressed');
-            handleCreateAccount();
-          }}
+          onPress={handleCreateAccount}
           pressStyle={{ scale: 0.98 }}
         >
           Create Account

@@ -12,28 +12,24 @@ import { useAuthStore } from '../store';
 export function useAuthNavigation() {
   const router = useRouter();
   const segments = useSegments();
-  const { token, hydrate, isLoading } = useAuthStore();
+  const { token, hydrate, isLoading, onboardingCompleted, setOnboardingCompleted } = useAuthStore();
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
-  const [onboardingCompleted, setOnboardingCompleted] = useState(false);
 
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        // Add a small delay to ensure native modules are initialized
-        await new Promise(resolve => setTimeout(resolve, 150));
+        // Hydrate auth state from AsyncStorage
+        await hydrate();
 
-        // Check if onboarding was completed
+        // Try to restore onboarding state
         try {
           const onboardingDone = await AsyncStorage.getItem('onboarding_completed');
-          setOnboardingCompleted(!!onboardingDone);
-        } catch (storageError) {
-          // AsyncStorage might not be available yet - that's okay
-          console.warn('Could not check onboarding state:', storageError);
-          setOnboardingCompleted(false);
+          if (onboardingDone) {
+            setOnboardingCompleted(true);
+          }
+        } catch (error) {
+          // AsyncStorage not available - that's okay
         }
-
-        // Hydrate auth state
-        await hydrate();
       } catch (error) {
         console.warn('Error checking auth:', error);
       } finally {
@@ -42,7 +38,7 @@ export function useAuthNavigation() {
     };
 
     checkAuth();
-  }, [hydrate]);
+  }, [hydrate, setOnboardingCompleted]);
 
   // Navigation logic
   useEffect(() => {
@@ -85,22 +81,10 @@ export function useAuthNavigation() {
     }
   }, [token, onboardingCompleted, isCheckingAuth, segments, router]);
 
-  /**
-   * Mark onboarding as completed
-   */
-  const completeOnboarding = async () => {
-    try {
-      await AsyncStorage.setItem('onboarding_completed', 'true');
-      setOnboardingCompleted(true);
-    } catch (error) {
-      console.error('Error saving onboarding state:', error);
-    }
-  };
-
   return {
     isReady: !isCheckingAuth && !isLoading,
     isAuthenticated: !!token,
     onboardingCompleted,
-    completeOnboarding,
+    completeOnboarding: setOnboardingCompleted,
   };
 }

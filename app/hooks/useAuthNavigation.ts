@@ -49,8 +49,8 @@ export function useAuthNavigation() {
       const inOnboardingGroup = segments?.[0] === 'onboarding';
       const inAppGroup = segments?.[0] === '(tabs)';
 
-      // Don't auto-navigate while in onboarding - let user click buttons
-      if (inOnboardingGroup) {
+      // Don't auto-navigate while in onboarding or auth - let user click buttons
+      if (inOnboardingGroup || inAuthGroup) {
         return;
       }
 
@@ -58,23 +58,17 @@ export function useAuthNavigation() {
         // No token - user needs to login
         if (!onboardingCompleted) {
           // First time - show onboarding
-          if (!inOnboardingGroup) {
-            console.log('Navigating to onboarding');
-            router.replace('/onboarding');
-          }
+          console.log('Navigating to onboarding');
+          router.replace('/onboarding');
         } else {
           // Returning user - show login
-          if (!inAuthGroup) {
-            console.log('Navigating to login');
-            router.replace('/auth/login');
-          }
+          console.log('Navigating to login');
+          router.replace('/auth/login');
         }
       } else {
         // Has token - show app
-        if (!inAppGroup) {
-          console.log('Navigating to app');
-          router.replace('/(tabs)');
-        }
+        console.log('Navigating to app');
+        router.replace('/(tabs)');
       }
     } catch (error) {
       console.error('Navigation error:', error);

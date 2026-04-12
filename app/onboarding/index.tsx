@@ -40,13 +40,12 @@ export default function OnboardingWelcome() {
           enterStyle={{ opacity: 0, scale: 0.8 }}
           style={{ animationDuration: '800ms' }}
           items="center"
-          height={40}
         >
           <Image
             source={require('../../assets/images/logo.png')}
-            width={40}
-            height={16}
-            style={{ borderRadius: 4 }}
+            width={200}
+            height={80}
+            style={{ borderRadius: 12 }}
           />
         </YStack>
 

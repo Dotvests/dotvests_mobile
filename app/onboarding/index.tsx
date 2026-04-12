@@ -42,10 +42,10 @@ export default function OnboardingWelcome() {
           items="center"
         >
           <Image
-            source={require('../../../assets/images/dotvestlogo.jpg')}
-            width={200}
-            height={80}
-            style={{ borderRadius: 12 }}
+            source={require('../../assets/images/logo.png')}
+            width={120}
+            height={48}
+            style={{ borderRadius: 8 }}
           />
         </YStack>
 

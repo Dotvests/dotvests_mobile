@@ -40,6 +40,7 @@ export default function OnboardingWelcome() {
           enterStyle={{ opacity: 0, scale: 0.8 }}
           style={{ animationDuration: '800ms' }}
           items="center"
+          height={20}
         >
           <Image
             source={require('../../assets/images/logo.png')}

@@ -53,6 +53,11 @@ export function useAuthNavigation() {
       const inOnboardingGroup = segments?.[0] === 'onboarding';
       const inAppGroup = segments?.[0] === '(tabs)';
 
+      // Don't auto-navigate while in onboarding - let user click buttons
+      if (inOnboardingGroup) {
+        return;
+      }
+
       if (!token) {
         // No token - user needs to login
         if (!onboardingCompleted) {

@@ -1,54 +1,44 @@
-import { View, Text as RNText } from 'react-native';
+import { YStack, Text } from 'tamagui';
 import { StatusBar } from 'expo-status-bar';
 import { Stack } from 'expo-router';
+import { Provider } from './Provider';
 import { useFonts } from 'expo-font';
 import { SplashScreen } from 'expo-router';
 import { useEffect } from 'react';
+import { BalanceProvider } from './context/balance-context';
+import { useAuthNavigation } from './hooks/useAuthNavigation';
 
 SplashScreen.preventAutoHideAsync();
 
-export function ErrorBoundary() {
-  return (
-    <View style={{ flex: 1, backgroundColor: '#000', justifyContent: 'center', alignItems: 'center', padding: 16 }}>
-      <StatusBar style="light" backgroundColor="#000" />
-      <RNText style={{ color: '#FF6838', fontSize: 18, fontWeight: 'bold', marginBottom: 16 }}>
-        App Error
-      </RNText>
-      <RNText style={{ color: '#FFF', fontSize: 14, textAlign: 'center', opacity: 0.8 }}>
-        The app encountered an error. Please restart the app.
-      </RNText>
-    </View>
-  );
-}
+export { ErrorBoundary } from 'expo-router';
 
 export default function RootLayout() {
-  const [fontsLoaded] = useFonts({
+  const [interLoaded, interError] = useFonts({
     Inter: require('@tamagui/font-inter/otf/Inter-Medium.otf'),
     InterBold: require('@tamagui/font-inter/otf/Inter-Bold.otf'),
   });
 
   useEffect(() => {
-    if (fontsLoaded) {
+    if (interLoaded || interError) {
       SplashScreen.hideAsync();
     }
-  }, [fontsLoaded]);
+  }, [interLoaded, interError]);
 
-  if (!fontsLoaded) {
-    return (
-      <View style={{ flex: 1, backgroundColor: '#000', justifyContent: 'center', alignItems: 'center' }}>
-        <RNText style={{ color: '#D4AF37' }}>Loading...</RNText>
-      </View>
-    );
+  if (!interLoaded && !interError) {
+    return null;
   }
 
-  return <RootLayoutNav />;
+  return (
+    <Provider>
+      <BalanceProvider>
+        <RootLayoutNav />
+      </BalanceProvider>
+    </Provider>
+  );
 }
 
 function RootLayoutNav() {
-  const colorScheme = useColorScheme();
-  const authNav = useAuthNavigation();
-  const isReady = authNav?.isReady ?? false;
-  const isAuthenticated = authNav?.isAuthenticated ?? false;
+  const { isReady } = useAuthNavigation();
 
   // Show loading screen while checking auth
   if (!isReady) {
@@ -69,7 +59,6 @@ function RootLayoutNav() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: '#000' },
-          animationEnabled: false,
         }}
       >
         {/* Onboarding Screens */}
@@ -87,6 +76,9 @@ function RootLayoutNav() {
           options={{
             title: 'DotVest',
             presentation: 'modal',
+            animation: 'slide_from_right',
+            gestureEnabled: true,
+            gestureDirection: 'horizontal',
             headerShown: true,
             headerStyle: { backgroundColor: '#1A1A1A' },
             headerTintColor: '#D4AF37',

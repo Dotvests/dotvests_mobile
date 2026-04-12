@@ -1,14 +1,21 @@
 import { YStack, Text, Button, XStack } from 'tamagui';
 import { useRouter } from 'expo-router';
 import { useState, useEffect } from 'react';
+import { useAuthNavigation } from '../hooks/useAuthNavigation';
 
 export default function OnboardingScreen3() {
   const router = useRouter();
+  const { completeOnboarding } = useAuthNavigation();
   const [animateElements, setAnimateElements] = useState(false);
 
   useEffect(() => {
     setTimeout(() => setAnimateElements(true), 300);
   }, []);
+
+  const handleCreateAccount = async () => {
+    await completeOnboarding();
+    router.push('/auth/signup');
+  };
 
   return (
     <YStack flex={1} bg="#000" p="$4" justify="space-between" pt="$12" pb="$6">
@@ -65,7 +72,7 @@ export default function OnboardingScreen3() {
           color="#000"
           fontWeight="700"
           borderRadius={12}
-          onPress={() => router.push('/auth/signup')}
+          onPress={handleCreateAccount}
           pressStyle={{ scale: 0.98 }}
         >
           Create Account

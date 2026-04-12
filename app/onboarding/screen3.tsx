@@ -77,18 +77,6 @@ export default function OnboardingScreen3() {
         >
           Create Account
         </Button>
-        <Button
-          size="$5"
-          bg="transparent"
-          color="#D4AF37"
-          fontWeight="700"
-          borderRadius={12}
-          borderWidth={1}
-          borderColor="#D4AF37"
-          onPress={() => router.push('/auth/login')}
-        >
-          Log In
-        </Button>
       </YStack>
     </YStack>
   );

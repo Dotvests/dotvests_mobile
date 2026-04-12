@@ -142,18 +142,6 @@ export default function OnboardingWelcome() {
           >
             Get Started
           </Button>
-          <Button
-            size="$5"
-            bg="transparent"
-            color="#D4AF37"
-            fontWeight="700"
-            borderRadius={12}
-            borderWidth={1}
-            borderColor="#D4AF37"
-            onPress={() => router.push('/auth/login')}
-          >
-            Already have an account? Log In
-          </Button>
         </YStack>
       </YStack>
     </YStack>

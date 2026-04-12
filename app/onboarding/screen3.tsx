@@ -1,11 +1,10 @@
 import { YStack, Text, Button, XStack } from 'tamagui';
 import { useRouter } from 'expo-router';
 import { useState, useEffect } from 'react';
-import { useAuthNavigation } from '../hooks/useAuthNavigation';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function OnboardingScreen3() {
   const router = useRouter();
-  const { completeOnboarding } = useAuthNavigation();
   const [animateElements, setAnimateElements] = useState(false);
 
   useEffect(() => {
@@ -13,7 +12,9 @@ export default function OnboardingScreen3() {
   }, []);
 
   const handleCreateAccount = async () => {
-    await completeOnboarding();
+    // Mark onboarding as complete
+    await AsyncStorage.setItem('onboarding_completed', 'true');
+    // Navigate to signup
     router.push('/auth/signup');
   };
 

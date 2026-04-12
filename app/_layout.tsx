@@ -40,7 +40,11 @@ export default function RootLayout() {
   }, [interLoaded, interError]);
 
   if (!interLoaded && !interError) {
-    return null;
+    return (
+      <YStack flex={1} bg="#000" justify="center" items="center">
+        <Text color="#D4AF37">Loading fonts...</Text>
+      </YStack>
+    );
   }
 
   return (
@@ -54,7 +58,9 @@ export default function RootLayout() {
 
 function RootLayoutNav() {
   const colorScheme = useColorScheme();
-  const { isReady, isAuthenticated } = useAuthNavigation();
+  const authNav = useAuthNavigation();
+  const isReady = authNav?.isReady ?? false;
+  const isAuthenticated = authNav?.isAuthenticated ?? false;
 
   // Show loading screen while checking auth
   if (!isReady) {
@@ -75,34 +81,17 @@ function RootLayoutNav() {
         screenOptions={{
           headerShown: false,
           contentStyle: { backgroundColor: '#000' },
+          animationEnabled: false,
         }}
       >
         {/* Onboarding Screens */}
-        <Stack.Screen
-          name="onboarding"
-          options={{
-            animationEnabled: true,
-            animationTypeForReplace: isAuthenticated ? 'fade' : 'slide_from_right',
-          }}
-        />
+        <Stack.Screen name="onboarding" />
 
         {/* Auth Screens */}
-        <Stack.Screen
-          name="auth"
-          options={{
-            animationEnabled: true,
-            animationTypeForReplace: isAuthenticated ? 'fade' : 'slide_from_right',
-          }}
-        />
+        <Stack.Screen name="auth" />
 
         {/* App Screens */}
-        <Stack.Screen
-          name="(tabs)"
-          options={{
-            animationEnabled: true,
-            animationTypeForReplace: !isAuthenticated ? 'fade' : 'slide_from_right',
-          }}
-        />
+        <Stack.Screen name="(tabs)" />
 
         {/* Modal Screens */}
         <Stack.Screen
@@ -110,9 +99,6 @@ function RootLayoutNav() {
           options={{
             title: 'DotVest',
             presentation: 'modal',
-            animation: 'slide_from_right',
-            gestureEnabled: true,
-            gestureDirection: 'horizontal',
             headerShown: true,
             headerStyle: { backgroundColor: '#1A1A1A' },
             headerTintColor: '#D4AF37',

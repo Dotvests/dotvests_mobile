@@ -1,59 +1,47 @@
-import { YStack, Text, Button, Image } from 'tamagui';
-import { useColorScheme } from 'react-native';
+import { View, Text as RNText } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
-import { Stack, useRouter } from 'expo-router';
-import { Provider } from './Provider';
+import { Stack } from 'expo-router';
 import { useFonts } from 'expo-font';
 import { SplashScreen } from 'expo-router';
 import { useEffect } from 'react';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BalanceProvider } from './context/balance-context';
-import { useAuthNavigation } from './hooks/useAuthNavigation';
-import { View } from 'react-native';
 
 SplashScreen.preventAutoHideAsync();
 
 export function ErrorBoundary() {
   return (
-    <YStack flex={1} bg="#000" justify="center" items="center" p="$4">
+    <View style={{ flex: 1, backgroundColor: '#000', justifyContent: 'center', alignItems: 'center', padding: 16 }}>
       <StatusBar style="light" backgroundColor="#000" />
-      <Text color="#FF6838" fontSize={18} fontWeight="bold" mb="$4">
+      <RNText style={{ color: '#FF6838', fontSize: 18, fontWeight: 'bold', marginBottom: 16 }}>
         App Error
-      </Text>
-      <Text color="#FFF" fontSize={14} textAlign="center" opacity={0.8}>
+      </RNText>
+      <RNText style={{ color: '#FFF', fontSize: 14, textAlign: 'center', opacity: 0.8 }}>
         The app encountered an error. Please restart the app.
-      </Text>
-    </YStack>
+      </RNText>
+    </View>
   );
 }
 
 export default function RootLayout() {
-  const [interLoaded, interError] = useFonts({
+  const [fontsLoaded] = useFonts({
     Inter: require('@tamagui/font-inter/otf/Inter-Medium.otf'),
     InterBold: require('@tamagui/font-inter/otf/Inter-Bold.otf'),
   });
 
   useEffect(() => {
-    if (interLoaded || interError) {
+    if (fontsLoaded) {
       SplashScreen.hideAsync();
     }
-  }, [interLoaded, interError]);
+  }, [fontsLoaded]);
 
-  if (!interLoaded && !interError) {
+  if (!fontsLoaded) {
     return (
-      <YStack flex={1} bg="#000" justify="center" items="center">
-        <Text color="#D4AF37">Loading fonts...</Text>
-      </YStack>
+      <View style={{ flex: 1, backgroundColor: '#000', justifyContent: 'center', alignItems: 'center' }}>
+        <RNText style={{ color: '#D4AF37' }}>Loading...</RNText>
+      </View>
     );
   }
 
-  return (
-    <Provider>
-      <BalanceProvider>
-        <RootLayoutNav />
-      </BalanceProvider>
-    </Provider>
-  );
+  return <RootLayoutNav />;
 }
 
 function RootLayoutNav() {

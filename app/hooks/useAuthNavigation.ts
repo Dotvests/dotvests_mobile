@@ -19,14 +19,23 @@ export function useAuthNavigation() {
   useEffect(() => {
     const checkAuth = async () => {
       try {
+        // Add a small delay to ensure native modules are initialized
+        await new Promise(resolve => setTimeout(resolve, 150));
+
         // Check if onboarding was completed
-        const onboardingDone = await AsyncStorage.getItem('onboarding_completed');
-        setOnboardingCompleted(!!onboardingDone);
+        try {
+          const onboardingDone = await AsyncStorage.getItem('onboarding_completed');
+          setOnboardingCompleted(!!onboardingDone);
+        } catch (storageError) {
+          // AsyncStorage might not be available yet - that's okay
+          console.warn('Could not check onboarding state:', storageError);
+          setOnboardingCompleted(false);
+        }
 
         // Hydrate auth state
         await hydrate();
       } catch (error) {
-        console.error('Error checking auth:', error);
+        console.warn('Error checking auth:', error);
       } finally {
         setIsCheckingAuth(false);
       }

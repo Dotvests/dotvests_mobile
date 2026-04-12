@@ -53,6 +53,10 @@ export const useAuthStore = create<AuthState>((set) => ({
   hydrate: async () => {
     try {
       set({ isLoading: true });
+
+      // Add a small delay to ensure native modules are initialized
+      await new Promise(resolve => setTimeout(resolve, 100));
+
       const token = await AsyncStorage.getItem('auth_token');
       const user = await AsyncStorage.getItem('user');
 
@@ -62,8 +66,10 @@ export const useAuthStore = create<AuthState>((set) => ({
         isLoading: false,
       });
     } catch (error) {
-      console.error('Failed to hydrate auth store:', error);
-      set({ isLoading: false, error: 'Failed to load session' });
+      // AsyncStorage might not be available on first run
+      // Just silently continue - user will be shown login screen
+      console.warn('Could not load auth state:', error);
+      set({ isLoading: false, token: null, user: null });
     }
   },
 }));

@@ -18,6 +18,7 @@ import {
 } from "@tamagui/lucide-icons";
 
 export default function Overview() {
+  console.log("💳 [ASSETS] Screen mounted/rendered");
   const theme = useTheme();
   const router = useRouter();
   const { balance } = useBalance();
@@ -130,7 +131,7 @@ export default function Overview() {
   ];
 
   return (
-    <YStack flex={1} bg={theme.background} pb={100}>
+    <YStack flex={1} bg={theme.background}>
       <ScrollView showsVerticalScrollIndicator={false}>
         <YStack p="$4">
           {/* Header */}

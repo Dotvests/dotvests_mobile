@@ -28,6 +28,7 @@ import {
 } from "commons/mockStocks";
 
 export default function Trade() {
+  console.log("⚡ [TRADE] Screen mounted/rendered");
   const router = useRouter();
   const theme = useTheme();
 
@@ -201,7 +202,7 @@ export default function Trade() {
   );
 
   return (
-    <YStack flex={1} bg={theme.background} pb={100}>
+    <YStack flex={1} bg={theme.background}>
       <ScrollView showsVerticalScrollIndicator={false}>
         <YStack p="$3">
           <XStack justify="space-between" mb="$4">

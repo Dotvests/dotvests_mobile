@@ -85,10 +85,6 @@ export default function TabLayout() {
           backgroundColor: theme.background?.val,
           borderTopWidth: 1,
           borderTopColor: "rgba(212, 175, 55, 0.3)",
-          position: "absolute",
-
-          left: 0,
-          right: 0,
           elevation: 0,
           paddingBottom: 0,
         },

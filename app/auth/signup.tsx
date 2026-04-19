@@ -5,7 +5,6 @@ import {
   Input,
   Button,
   Image,
-  Checkbox,
   ScrollView,
 } from "tamagui";
 import { useState, useEffect, JSX } from "react";
@@ -13,6 +12,8 @@ import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { Chrome, Apple, Twitter } from "@tamagui/lucide-icons";
+import { authService } from "../api/services/authService";
+import { useAuthStore } from "../store";
 
 const socialButtons: {
   icon: JSX.Element;
@@ -38,6 +39,8 @@ const socialButtons: {
 
 export default function Signup() {
   const router = useRouter();
+  const { setToken, setUser } = useAuthStore();
+
   const [formData, setFormData] = useState({
     email: "",
     password: "",
@@ -45,6 +48,7 @@ export default function Signup() {
     referralCode: "",
     firstName: "",
     lastName: "",
+    phone: "",
   });
   const [showPassword, setShowPassword] = useState(false);
   const [acceptTerms, setAcceptTerms] = useState(false);
@@ -52,6 +56,7 @@ export default function Signup() {
   const [animateForm, setAnimateForm] = useState(false);
   const [focusedInput, setFocusedInput] = useState<string | null>(null);
   const [passwordStrength, setPasswordStrength] = useState(0);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setTimeout(() => setAnimateForm(true), 500);
@@ -78,18 +83,32 @@ export default function Signup() {
       !formData.email ||
       !formData.password ||
       !formData.confirmPassword ||
+      !formData.phone ||
       !acceptTerms
     )
       return;
     if (formData.password !== formData.confirmPassword) return;
 
     setIsLoading(true);
+    setError(null);
 
-    // Simulate API call
-    setTimeout(() => {
+    try {
+      const response = await authService.signup({
+        full_name: `${formData.firstName} ${formData.lastName}`.trim(),
+        email: formData.email,
+        phone: formData.phone,
+        password: formData.password,
+      });
+
+      if (response.token && response.user) {
+        setToken(response.token);
+        setUser(response.user);
+        router.push("/(tabs)");
+      }
+    } catch (err: any) {
+      setError(err?.message || "Signup failed. Please try again.");
       setIsLoading(false);
-      router.push("/(tabs)");
-    }, 2000);
+    }
   };
 
   const isFormValid = () => {
@@ -97,8 +116,9 @@ export default function Signup() {
       formData.email &&
       formData.password &&
       formData.confirmPassword &&
+      formData.phone &&
       formData.password === formData.confirmPassword &&
-      passwordStrength >= 3 &&
+      passwordStrength >= 2 &&
       acceptTerms
     );
   };
@@ -357,6 +377,45 @@ export default function Signup() {
                     </YStack>
                   </YStack>
 
+                  {/* Phone */}
+                  <YStack>
+                    <Text
+                      fontSize={14}
+                      color="rgba(255, 255, 255, 0.8)"
+                      mb="$2"
+                      fontWeight="600"
+                    >
+                      Phone Number
+                    </Text>
+                    <YStack
+                      borderWidth={2}
+                      borderColor={
+                        focusedInput === "phone"
+                          ? "#D4AF37"
+                          : "rgba(212, 175, 55, 0.3)"
+                      }
+                      style={{ borderRadius: 12 }}
+                      bg="rgba(26, 26, 26, 0.8)"
+                    >
+                      <Input
+                        value={formData.phone}
+                        onChangeText={(value) =>
+                          handleInputChange("phone", value)
+                        }
+                        placeholder="+234 000 000 0000"
+                        placeholderTextColor="rgba(255, 255, 255, 0.4)"
+                        bg="transparent"
+                        borderWidth={0}
+                        p="$2"
+                        color="#FFF"
+                        fontSize={16}
+                        keyboardType="phone-pad"
+                        onFocus={() => setFocusedInput("phone")}
+                        onBlur={() => setFocusedInput(null)}
+                      />
+                    </YStack>
+                  </YStack>
+
                   {/* Password */}
                   <YStack>
                     <Text
@@ -486,33 +545,51 @@ export default function Signup() {
                     items="center"
                     gap="$2"
                     onPress={() => setAcceptTerms(!acceptTerms)}
-                    paddingVertical="$2"
-                    paddingHorizontal="$2"
-                    borderRadius={8}
-                    bg="rgba(212, 175, 55, 0.05)"
+                    py="$2"
+                    px="$2"
+                    style={{ borderRadius: 8 }}
+                    bg={acceptTerms ? "rgba(212, 175, 55, 0.15)" : "rgba(212, 175, 55, 0.05)"}
                     hoverStyle={{ bg: "rgba(212, 175, 55, 0.1)" }}
-                    pressStyle={{ bg: "rgba(212, 175, 55, 0.15)" }}
+                    pressStyle={{ bg: "rgba(212, 175, 55, 0.2)" }}
                     cursor="pointer"
                   >
-                    <Checkbox
-                      size="$3"
-                      checked={acceptTerms}
-                      onCheckedChange={() => setAcceptTerms(!acceptTerms)}
-                      disabled={false}
-                    />
-                    <Text color="rgba(255,255,255,0.7)" fontSize={13} flex={1}>
+                    <YStack
+                      width={24}
+                      height={24}
+                      style={{ borderRadius: 6 }}
+                      borderWidth={2}
+                      borderColor={acceptTerms ? "#D4AF37" : "rgba(212, 175, 55, 0.4)"}
+                      bg={acceptTerms ? "#D4AF37" : "transparent"}
+                      justify="center"
+                      items="center"
+                    >
+                      {acceptTerms && (
+                        <Text color="#000" fontSize={16} fontWeight="700">
+                          ✓
+                        </Text>
+                      )}
+                    </YStack>
+                    <Text color={acceptTerms ? "#D4AF37" : "rgba(255,255,255,0.7)"} fontSize={13} flex={1} fontWeight={acceptTerms ? "600" : "400"}>
                       I agree to the Terms & Conditions
                     </Text>
                   </XStack>
 
+                  {/* Error Message */}
+                  {error && (
+                    <Text fontSize={12} color="rgba(255, 107, 56, 0.8)" fontWeight="500">
+                      {error}
+                    </Text>
+                  )}
+
                   {/* Validation Feedback */}
-                  {!isFormValid() && (
+                  {!isFormValid() && !error && (
                     <Text fontSize={12} color="rgba(255, 107, 56, 0.8)" fontWeight="500">
                       {!formData.email ? "Email is required • " : ""}
+                      {!formData.phone ? "Phone number is required • " : ""}
                       {!formData.password ? "Password is required • " : ""}
                       {!formData.confirmPassword ? "Confirm password • " : ""}
                       {formData.password !== formData.confirmPassword && formData.password && formData.confirmPassword ? "Passwords don't match • " : ""}
-                      {passwordStrength < 3 ? "Password too weak • " : ""}
+                      {passwordStrength < 2 ? "Password too weak • " : ""}
                       {!acceptTerms ? "Accept terms" : ""}
                     </Text>
                   )}

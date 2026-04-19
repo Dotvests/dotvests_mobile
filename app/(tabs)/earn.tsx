@@ -28,6 +28,7 @@ import {
 } from "commons/mockStocks";
 
 export default function Assets() {
+  console.log("🎯 [EARN] Screen mounted/rendered");
   const theme = useTheme();
   const router = useRouter();
   const [balanceVisible, setBalanceVisible] = useState(true);
@@ -167,7 +168,7 @@ export default function Assets() {
   return (
     <YStack flex={1} bg={theme.background}>
       <ScrollView
-        contentContainerStyle={{ pb: 120 }}
+        contentContainerStyle={{ pb: 20 }}
         showsVerticalScrollIndicator={false}
       >
         {/* Header */}

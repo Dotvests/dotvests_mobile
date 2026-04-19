@@ -7,11 +7,12 @@ import {
   Button,
   ScrollView,
   Card,
+  Spinner,
 } from "tamagui";
 import { useRouter } from "expo-router";
 import { useState, useEffect } from "react";
 import { useTheme } from "tamagui";
-import { useBalance } from "../context/balance-context"; // ✅ import the balance context
+import { useBalance } from "../context/balance-context";
 import {
   ArrowUpRight,
   ArrowDownRight,
@@ -19,55 +20,147 @@ import {
   Eye,
   EyeOff,
 } from "@tamagui/lucide-icons";
-import { mockStocks } from "commons/mockStocks";
+import { useQuery } from "@tanstack/react-query";
+import apiClient from "../api/client";
+
+interface Stock {
+  id: number;
+  name: string;
+  ticker: string;
+  price: number;
+  previous_price: number;
+  sector?: string;
+  logo?: any;
+}
+
+interface Wallet {
+  id: number;
+  user_id: number;
+  balance: number;
+  currency: string;
+}
+
+interface PortfolioPerformance {
+  wallet_balance: number;
+  portfolio_value: number;
+  total_assets: number;
+  total_trades: number;
+  total_invested: number;
+}
 
 export default function Home() {
+  console.log("🏠 [HOME] Screen mounted/rendered");
   const router = useRouter();
   const theme = useTheme();
-  const { balance, setBalance } = useBalance(); // ✅ use the global balance
+  const { balance, setBalance } = useBalance();
   const [currency, setCurrency] = useState<"NGN" | "USD">("NGN");
   const [balanceVisible, setBalanceVisible] = useState(true);
 
+  // Fetch wallet balance
+  const { data: walletData, isLoading: walletLoading } = useQuery({
+    queryKey: ["wallet"],
+    queryFn: async () => {
+      console.log("📡 [HOME] Fetching wallet...");
+      const response = await apiClient.get<{ success: boolean; wallet: Wallet }>(
+        "/api/wallet"
+      );
+      console.log("✅ [HOME] Wallet loaded:", response.data.wallet);
+      return response.data.wallet;
+    },
+    
+    onError: (error: any) => {
+      console.error("❌ [HOME] Wallet fetch failed:", error.message);
+    },
+  });
+
+  // Fetch stocks for market movers
+  const { data: stocksData, isLoading: stocksLoading } = useQuery({
+    queryKey: ["stocks"],
+    queryFn: async () => {
+      console.log("📡 [HOME] Fetching stocks...");
+      const response = await apiClient.get<{ success: boolean; count: number; stocks: Stock[] }>(
+        "/api/stocks"
+      );
+      console.log("✅ [HOME] Stocks loaded:", response.data.count, "stocks");
+      return response.data.stocks || [];
+    },
+    onError: (error: any) => {
+      console.error("❌ [HOME] Stocks fetch failed:", error.message);
+    },
+  });
+
+  // Fetch portfolio performance
+  const { data: portfolioData, isLoading: portfolioLoading, error: portfolioError } = useQuery({
+    queryKey: ["portfolio-performance"],
+    queryFn: async () => {
+      console.log("📡 [HOME] Fetching portfolio performance...");
+      const response = await apiClient.get<{
+        success: boolean;
+        performance: PortfolioPerformance;
+      }>("/api/portfolio/summary/performance");
+      console.log("✅ [HOME] Portfolio performance loaded:", response.data.performance);
+      return response.data.performance;
+    },
+    onError: (error: any) => {
+      console.error("❌ [HOME] Portfolio performance fetch failed:", error.message);
+    },
+  });
+
+  // Update balance from wallet data
+  useEffect(() => {
+    if (walletData?.balance) {
+      console.log("💰 [HOME] Updating balance context:", walletData.balance);
+      setBalance(walletData.balance);
+    }
+  }, [walletData, setBalance]);
+
+  // Log component mount
+  useEffect(() => {
+    console.log("🏠 [HOME] Component mounted, starting data fetch...");
+    console.log("📊 [HOME] Loading states - wallet:", walletLoading, "stocks:", stocksLoading, "portfolio:", portfolioLoading);
+  }, [walletLoading, stocksLoading, portfolioLoading]);
 
 
-  const trendingInvestments = [
-    {
-      title: "Bitcoin Fund",
-      subtitle: "Diversified crypto portfolio",
-      yield: "15.5%",
-      icon: "₿",
-      bg: "linear-gradient(135deg, #F7931A 0%, #FF8C00 100%)",
-      risk: "High",
-      minInvestment: "₦50,000",
-    },
-    {
-      title: "Gold Staking",
-      subtitle: "Stable precious metals",
-      yield: "8.3%",
-      icon: "🥇",
-      bg: "linear-gradient(135deg, #FFD700 0%, #FFA500 100%)",
-      risk: "Low",
-      minInvestment: "₦25,000",
-    },
-    {
-      title: "Real Estate REIT",
-      subtitle: "Premium property fund",
-      yield: "12.7%",
-      icon: "🏢",
-      bg: "linear-gradient(135deg, #4A90E2 0%, #357ABD 100%)",
-      risk: "Medium",
-      minInvestment: "₦100,000",
-    },
-    {
-      title: "Tech Stocks",
-      subtitle: "Growth technology portfolio",
-      yield: "18.9%",
-      icon: "📱",
-      bg: "linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)",
-      risk: "High",
-      minInvestment: "₦75,000",
-    },
-  ];
+
+  // TODO: Wire up to /api/investments/trending endpoint once backend is ready
+  // const trendingInvestments = [
+  //   {
+  //     title: "Bitcoin Fund",
+  //     subtitle: "Diversified crypto portfolio",
+  //     yield: "15.5%",
+  //     icon: "₿",
+  //     bg: "linear-gradient(135deg, #F7931A 0%, #FF8C00 100%)",
+  //     risk: "High",
+  //     minInvestment: "₦50,000",
+  //   },
+  //   {
+  //     title: "Gold Staking",
+  //     subtitle: "Stable precious metals",
+  //     yield: "8.3%",
+  //     icon: "🥇",
+  //     bg: "linear-gradient(135deg, #FFD700 0%, #FFA500 100%)",
+  //     risk: "Low",
+  //     minInvestment: "₦25,000",
+  //   },
+  //   {
+  //     title: "Real Estate REIT",
+  //     subtitle: "Premium property fund",
+  //     yield: "12.7%",
+  //     icon: "🏢",
+  //     bg: "linear-gradient(135deg, #4A90E2 0%, #357ABD 100%)",
+  //     risk: "Medium",
+  //     minInvestment: "₦100,000",
+  //   },
+  //   {
+  //     title: "Tech Stocks",
+  //     subtitle: "Growth technology portfolio",
+  //     yield: "18.9%",
+  //     icon: "📱",
+  //     bg: "linear-gradient(135deg, #8B5CF6 0%, #7C3AED 100%)",
+  //     risk: "High",
+  //     minInvestment: "₦75,000",
+  //   },
+  // ];
 
   const currentVal = balance; // ✅ already a number
   const formattedBalance = balanceVisible
@@ -78,19 +171,9 @@ export default function Home() {
     ? "••••••"
     : "$•••••••"; // ✅ use a placeholder for hidden balance
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      const fluctuation = (Math.random() - 0.5) * 1000;
-      const newVal = Math.max(0, balance + fluctuation);
-
-      setBalance(parseFloat(newVal.toFixed(2))); // ✅ save as number
-    }, 5000);
-
-    return () => clearInterval(interval);
-  }, [currency, balance]);
 
   return (
-    <YStack flex={1} bg={theme.background} pb={100}>
+    <YStack flex={1} bg={theme.background}>
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Header Banner */}
         <YStack
@@ -206,10 +289,12 @@ export default function Home() {
                 gap="$2"
                 flex={1}
                 onPress={() => {
-                  if (label === "Deposit") router.push("/assets");
-                  else if (label === "Withdraw") router.push("/assets");
-                  else if (label === "Transfer") router.push("/assets");
-                  else if (label === "Trade") router.push("/trade");
+                  if (label === "Deposit" || label === "Withdraw" || label === "Transfer") {
+                    router.navigate("assets" as any);
+                  }
+                  else if (label === "Trade") {
+                    router.navigate("trade" as any);
+                  }
                 }}
                 pressStyle={{ opacity: 0.8 }}
               >
@@ -249,7 +334,7 @@ export default function Home() {
               chromeless
               color="#D4AF37"
               fontWeight="600"
-              onPress={() => router.push("/markets")}
+              onPress={() => router.navigate("markets" as any)}
             >
               View All →
             </Button>
@@ -262,191 +347,124 @@ export default function Home() {
             borderWidth={1}
             p="$2"
           >
-            {mockStocks.map((stock, i) => (
-              <XStack
-                key={i}
-                p="$3"
-                items="center"
-                justify="space-between"
-                borderBottomWidth={i === mockStocks.length - 1 ? 0 : 1}
-                borderColor="rgba(255, 255, 255, 0.05)"
-                pressStyle={{ bg: "rgba(212, 175, 55, 0.05)" }}
-                // onPress={() => router.push(`/stock/${stock.name}`)}
-              >
-                <XStack gap="$3" items="center" flex={1}>
-                  <Image
-                    source={stock.logo}
-                    width={32}
-                    height={32}
-                    style={{
-                      borderRadius: 8,
-                      maxWidth: 32,
-                      maxHeight: 32,
-                    }}
-                  />
-                  <YStack gap="$1">
-                    <Text fontWeight="700" color="#FFF" fontSize={14}>
-                      {stock.name}
-                    </Text>
-                   
-                  </YStack>
-                </XStack>
+            {stocksLoading ? (
+              <YStack p="$4" justify="center" items="center">
+                <Spinner color="#D4AF37" />
+                <Text color="#D4AF37" mt="$2" fontSize={12}>Loading stocks...</Text>
+              </YStack>
+            ) : stocksData && stocksData.length > 0 ? (
+              <>
+                {console.log("📈 [HOME] Rendering", stocksData.length, "stocks")}
+                {stocksData.map((stock, i) => {
+                const priceChange = stock.price - stock.previous_price;
+                const percentChange = (
+                  (priceChange / stock.previous_price) *
+                  100
+                ).toFixed(2);
+                const isUp = priceChange >= 0;
 
-                <YStack items="flex-end" gap="$1">
-                  <Text fontWeight="700" color="#FFF" fontSize={16}>
-                    ₦{stock.price.toFixed(2)}
-                  </Text>
-                  <XStack gap="$1" items="center">
-                    {stock.trend === "up" ? (
-                      <ArrowUpRight size="$0.75" color="#00C076" />
-                    ) : (
-                      <ArrowDownRight size="$0.75" color="#FF6838" />
-                    )}
-                    <Text
-                      fontSize={12}
-                      fontWeight="600"
-                      color={stock.trend === "up" ? "#00C076" : "#FF6838"}
-                    >
-                      {stock.change}
-                    </Text>
-                  </XStack>
-                </YStack>
-
-                <YStack items="flex-end" gap="$1" ml="$3">
-                  <Text fontSize={12} color="#FFF" opacity={0.7}>
-                    Vol: {stock.volume}
-                  </Text>
-                  <YStack
-                    width={60}
-                    height={3}
-                    style={{ borderRadius: 2 }}
-                    bg="rgba(255, 255, 255, 0.1)"
+                return (
+                  <XStack
+                    key={stock.id}
+                    p="$3"
+                    items="center"
+                    justify="space-between"
+                    borderBottomWidth={
+                      i === (stocksData?.length || 0) - 1 ? 0 : 1
+                    }
+                    borderColor="rgba(255, 255, 255, 0.05)"
+                    pressStyle={{ bg: "rgba(212, 175, 55, 0.05)" }}
                   >
-                    <YStack
-                      width={`${Math.min(100, (i + 1) * 20)}%`}
-                      height="100%"
-                      bg={stock.trend === "up" ? "#00C076" : "#FF6838"}
-                      style={{ borderRadius: 2 }}
-                    />
-                  </YStack>
-                </YStack>
-              </XStack>
-            ))}
+                    <XStack gap="$3" items="center" flex={1}>
+                      <YStack
+                        width={32}
+                        height={32}
+                        justify="center"
+                        items="center"
+                        style={{
+                          borderRadius: 8,
+                          backgroundColor: "rgba(212, 175, 55, 0.2)",
+                        }}
+                      >
+                        <Text fontSize={16}>{stock.ticker.charAt(0)}</Text>
+                      </YStack>
+                      <YStack gap="$1">
+                        <Text fontWeight="700" color="#FFF" fontSize={14}>
+                          {stock.name}
+                        </Text>
+                        <Text fontSize={11} color="#FFF" opacity={0.6}>
+                          {stock.ticker}
+                        </Text>
+                      </YStack>
+                    </XStack>
+
+                    <YStack items="flex-end" gap="$1">
+                      <Text fontWeight="700" color="#FFF" fontSize={16}>
+                        ₦{stock.price.toFixed(2)}
+                      </Text>
+                      <XStack gap="$1" items="center">
+                        {isUp ? (
+                          <ArrowUpRight size="$0.75" color="#00C076" />
+                        ) : (
+                          <ArrowDownRight size="$0.75" color="#FF6838" />
+                        )}
+                        <Text
+                          fontSize={12}
+                          fontWeight="600"
+                          color={isUp ? "#00C076" : "#FF6838"}
+                        >
+                          {isUp ? "+" : ""}
+                          {percentChange}%
+                        </Text>
+                      </XStack>
+                    </YStack>
+                  </XStack>
+                );
+              })}
+              </>
+            ) : (
+              <YStack p="$4" justify="center" items="center">
+                <Text color="rgba(255, 255, 255, 0.5)">
+                  No stocks available
+                </Text>
+              </YStack>
+            )}
           </Card>
         </YStack>
 
-        {/* Fixed Trending Investments with Proper Horizontal Scroll */}
-        <YStack px="$3" mt="$5">
+        {/* Trending Investments - Coming Soon */}
+        <YStack px="$3" mt="$5" mb="$6">
           <XStack justify="space-between" items="center" mb="$3">
             <Text fontSize={18} color="#D4AF37" fontWeight="700">
               🔥 Trending Investments
             </Text>
-            <Text fontSize={12} color="#FFF" opacity={0.7}>
-              Swipe to explore →
-            </Text>
           </XStack>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={{
-              pr: 16,
-              gap: 16,
-            }}
+          <Card
+            background="linear-gradient(135deg, rgba(212, 175, 55, 0.05) 0%, rgba(212, 175, 55, 0.02) 100%)"
+            style={{ borderRadius: 16 }}
+            p="$6"
+            borderWidth={1}
+            borderColor="rgba(212, 175, 55, 0.2)"
+            borderStyle="dashed"
           >
-            {trendingInvestments.map((item, i) => (
-              <Card
-                key={i}
-                width={220}
-                p="$4"
-                style={{ borderRadius: 16 }}
-                background="linear-gradient(135deg, #1A1A1A 0%, #2D2D2D 100%)"
-                borderWidth={1}
-                borderColor="rgba(212, 175, 55, 0.2)"
-                shadowColor="rgba(0, 0, 0, 0.3)"
-                shadowRadius={8}
-                shadowOffset={{ width: 0, height: 4 }}
-                pressStyle={{
-                  scale: 0.98,
-                  shadowRadius: 12,
-                }}
-                // onPress={() => router.push(`/invest/${item.title}`)}
-              >
-                <XStack items="center" justify="space-between" mb="$3">
-                  <XStack items="center" gap="$2">
-                    <Text fontSize={24}>{item.icon}</Text>
-                    <YStack>
-                      <Text fontWeight="700" color="#FFF" fontSize={14}>
-                        {item.title}
-                      </Text>
-                      <Text fontSize={11} color="#FFF" opacity={0.7}>
-                        {item.subtitle}
-                      </Text>
-                    </YStack>
-                  </XStack>
-                  <YStack
-                    px="$2"
-                    py="$1"
-                    bg={
-                      item.risk === "High"
-                        ? "rgba(255, 104, 56, 0.2)"
-                        : item.risk === "Medium"
-                        ? "rgba(255, 193, 7, 0.2)"
-                        : "rgba(0, 192, 118, 0.2)"
-                    }
-                    style={{ borderRadius: 8 }}
-                  >
-                    <Text
-                      fontSize={10}
-                      fontWeight="600"
-                      color={
-                        item.risk === "High"
-                          ? "#FF6838"
-                          : item.risk === "Medium"
-                          ? "#FFC107"
-                          : "#00C076"
-                      }
-                    >
-                      {item.risk}
-                    </Text>
-                  </YStack>
-                </XStack>
-
-                <YStack gap="$2" mb="$3">
-                  <XStack justify="space-between" items="center">
-                    <Text fontSize={12} color="#D4AF37" fontWeight="600">
-                      Expected APY
-                    </Text>
-                    <Text fontSize={18} color="#D4AF37" fontWeight="800">
-                      {item.yield}
-                    </Text>
-                  </XStack>
-                  <XStack justify="space-between" items="center">
-                    <Text fontSize={12} color="#FFF" opacity={0.7}>
-                      Min. Investment
-                    </Text>
-                    <Text fontSize={12} color="#FFF" fontWeight="600">
-                      {item.minInvestment}
-                    </Text>
-                  </XStack>
-                </YStack>
-
-                <Button
-                  bg="#D4AF37"
-                  color="#000"
-                  size="$3"
-                  fontWeight="700"
-                  style={{ borderRadius: 12 }}
-                  pressStyle={{ bg: "#FFD700", scale: 0.98 }}
-                  shadowColor="rgba(212, 175, 55, 0.3)"
-                  shadowRadius={4}
-                  shadowOffset={{ width: 0, height: 2 }}
+            <YStack items="center" justify="center" gap="$3">
+              <Text fontSize={32}>🚀</Text>
+              <YStack items="center" gap="$1">
+                <Text fontSize={16} fontWeight="700" color="#D4AF37">
+                  Coming Soon
+                </Text>
+                <Text
+                  fontSize={13}
+                  color="rgba(255, 255, 255, 0.6)"
+                  textAlign="center"
+                  lineHeight={18}
                 >
-                  Invest Now
-                </Button>
-              </Card>
-            ))}
-          </ScrollView>
+                  Curated investment opportunities will be available soon. Check back soon!
+                </Text>
+              </YStack>
+            </YStack>
+          </Card>
         </YStack>
 
         {/* Enhanced Performance Snapshot */}
@@ -461,49 +479,82 @@ export default function Home() {
             borderWidth={1}
             borderColor="rgba(212, 175, 55, 0.2)"
           >
-            <XStack justify="space-between" mb="$3">
-              <YStack gap="$1">
-                <Text fontSize={12} color="#FFF" opacity={0.8}>
-                  This Week
-                </Text>
-                <Text fontSize={20} fontWeight="800" color="#00C076">
-                  +₦6,830.00
-                </Text>
-                <Text fontSize={12} color="#00C076" fontWeight="600">
-                  +2.84%
-                </Text>
+            {portfolioLoading ? (
+              <YStack justify="center" items="center" py="$4">
+                <Spinner color="#D4AF37" />
+                <Text color="#D4AF37" mt="$2" fontSize={12}>Loading portfolio...</Text>
               </YStack>
-              <YStack gap="$1" items="flex-end">
-                <Text fontSize={12} color="#FFF" opacity={0.8}>
-                  Best Performer
-                </Text>
-                <Text fontSize={16} fontWeight="700" color="#D4AF37">
-                  DOTVEST
-                </Text>
-                <Text fontSize={12} color="#00C076" fontWeight="600">
-                  +8.70%
-                </Text>
-              </YStack>
-            </XStack>
+            ) : portfolioData ? (
+              <>
+                {console.log("📊 [HOME] Rendering portfolio performance", portfolioData)}
+                <XStack justify="space-between" mb="$3">
+                  <YStack gap="$1">
+                    <Text fontSize={12} color="#FFF" opacity={0.8}>
+                      Total Assets
+                    </Text>
+                    <Text fontSize={20} fontWeight="800" color="#D4AF37">
+                      ₦{portfolioData.total_assets.toLocaleString()}
+                    </Text>
+                    <Text fontSize={12} color="#FFF" opacity={0.6}>
+                      Wallet + Portfolio
+                    </Text>
+                  </YStack>
+                  <YStack gap="$1" items="flex-end">
+                    <Text fontSize={12} color="#FFF" opacity={0.8}>
+                      Portfolio Value
+                    </Text>
+                    <Text fontSize={16} fontWeight="700" color="#00C076">
+                      ₦{portfolioData.portfolio_value.toLocaleString()}
+                    </Text>
+                    <Text fontSize={12} color="#FFF" opacity={0.6}>
+                      Stocks & Holdings
+                    </Text>
+                  </YStack>
+                </XStack>
 
-            <YStack gap="$2">
-              <XStack justify="space-between">
-                <Text fontSize={12} color="#FFF" opacity={0.8}>
-                  Total Trades This Month
+                <YStack gap="$2">
+                  <XStack justify="space-between">
+                    <Text fontSize={12} color="#FFF" opacity={0.8}>
+                      Total Trades
+                    </Text>
+                    <Text fontSize={12} color="#FFF" fontWeight="600">
+                      {portfolioData.total_trades}
+                    </Text>
+                  </XStack>
+                  <XStack justify="space-between">
+                    <Text fontSize={12} color="#FFF" opacity={0.8}>
+                      Total Invested
+                    </Text>
+                    <Text fontSize={12} color="#D4AF37" fontWeight="600">
+                      ₦{portfolioData.total_invested.toLocaleString()}
+                    </Text>
+                  </XStack>
+                  <XStack justify="space-between">
+                    <Text fontSize={12} color="#FFF" opacity={0.8}>
+                      Wallet Balance
+                    </Text>
+                    <Text fontSize={12} color="#00C076" fontWeight="600">
+                      ₦{portfolioData.wallet_balance.toLocaleString()}
+                    </Text>
+                  </XStack>
+                </YStack>
+              </>
+            ) : portfolioError ? (
+              <YStack justify="center" items="center" py="$4" gap="$2">
+                <Text color="rgba(255, 107, 56, 0.8)" fontSize={12}>
+                  ⚠️ Error loading portfolio
                 </Text>
-                <Text fontSize={12} color="#FFF" fontWeight="600">
-                  47
+                <Text color="rgba(255, 255, 255, 0.4)" fontSize={11}>
+                  {portfolioError?.message}
                 </Text>
-              </XStack>
-              <XStack justify="space-between">
-                <Text fontSize={12} color="#FFF" opacity={0.8}>
-                  Success Rate
+              </YStack>
+            ) : (
+              <YStack justify="center" items="center" py="$4">
+                <Text color="rgba(255, 255, 255, 0.5)">
+                  Unable to load performance data
                 </Text>
-                <Text fontSize={12} color="#00C076" fontWeight="600">
-                  78.3%
-                </Text>
-              </XStack>
-            </YStack>
+              </YStack>
+            )}
           </Card>
         </YStack>
       </ScrollView>

@@ -13,6 +13,8 @@ import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { StatusBar } from "expo-status-bar";
 import { Chrome, Apple, Twitter } from "@tamagui/lucide-icons";
+import { authService } from "../api/services/authService";
+import { useAuthStore } from "../store";
 
 const socialButtons: {
   icon: JSX.Element;
@@ -38,6 +40,7 @@ const socialButtons: {
 
 export default function Login() {
   const router = useRouter();
+  const { setToken, setUser } = useAuthStore();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -45,6 +48,7 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const [animateForm, setAnimateForm] = useState(false);
   const [focusedInput, setFocusedInput] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setTimeout(() => setAnimateForm(true), 500);
@@ -54,12 +58,23 @@ export default function Login() {
     if (!email || !password) return;
 
     setIsLoading(true);
+    setError(null);
 
-    // Simulate API call
-    setTimeout(() => {
+    try {
+      const response = await authService.login({
+        email,
+        password,
+      });
+
+      if (response.token && response.user) {
+        setToken(response.token);
+        setUser(response.user);
+        router.push("/(tabs)");
+      }
+    } catch (err: any) {
+      setError(err?.message || "Login failed. Please try again.");
       setIsLoading(false);
-      router.push("/(tabs)");
-    }, 2000);
+    }
   };
 
  
@@ -312,6 +327,13 @@ export default function Login() {
                       </Text>
                     </Button>
                   </XStack>
+
+                  {/* Error Message */}
+                  {error && (
+                    <Text fontSize={12} color="rgba(255, 107, 56, 0.8)" fontWeight="500">
+                      {error}
+                    </Text>
+                  )}
 
                   {/* Login Button */}
                   <LinearGradient

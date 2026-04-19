@@ -1,16 +1,19 @@
-import { useColorScheme } from 'react-native';
-import { TamaguiProvider, type TamaguiProviderProps } from 'tamagui';
-import { ToastProvider, ToastViewport } from '@tamagui/toast';
-import { CurrentToast } from './CurrentToast';
-import { config } from '../tamagui.config';
-import { QueryProvider } from './providers/QueryProvider';
-import { useAuthStore } from './store';
-import { useEffect  } from 'react';
+import { useColorScheme } from "react-native";
+import { TamaguiProvider, type TamaguiProviderProps } from "tamagui";
+import { ToastProvider, ToastViewport } from "@tamagui/toast";
+import { CurrentToast } from "./CurrentToast";
+import { config } from "../tamagui.config";
+import { QueryProvider } from "./providers/QueryProvider";
+import { useAuthStore } from "./store";
+import { useEffect } from "react";
 
 // Use the default config directly to avoid type errors with Variable types
 const customConfig = config;
 
-function ProviderWrapper({ children, ...rest }: Omit<TamaguiProviderProps, 'config'>) {
+function ProviderWrapper({
+  children,
+  ...rest
+}: Omit<TamaguiProviderProps, "config">) {
   const colorScheme = useColorScheme();
   const hydrateAuth = useAuthStore((state) => state.hydrate);
 
@@ -19,16 +22,8 @@ function ProviderWrapper({ children, ...rest }: Omit<TamaguiProviderProps, 'conf
   }, [hydrateAuth]);
 
   return (
-    <TamaguiProvider
-      config={customConfig}
-      defaultTheme="dark"
-      {...rest}
-    >
-      <ToastProvider
-        swipeDirection="horizontal"
-        duration={6000}
-        native={[]}
-      >
+    <TamaguiProvider config={customConfig} defaultTheme="dark" {...rest}>
+      <ToastProvider swipeDirection="horizontal" duration={6000} native={[]}>
         {children}
         <CurrentToast />
         <ToastViewport top="$8" left={0} right={0} />
@@ -37,12 +32,13 @@ function ProviderWrapper({ children, ...rest }: Omit<TamaguiProviderProps, 'conf
   );
 }
 
-export function Provider({ children, ...rest }: Omit<TamaguiProviderProps, 'config'>) {
+export function Provider({
+  children,
+  ...rest
+}: Omit<TamaguiProviderProps, "config">) {
   return (
     <QueryProvider>
-      <ProviderWrapper {...rest}>
-        {children}
-      </ProviderWrapper>
+      <ProviderWrapper {...rest}>{children}</ProviderWrapper>
     </QueryProvider>
   );
 }

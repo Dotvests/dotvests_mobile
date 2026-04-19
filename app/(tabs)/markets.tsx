@@ -30,6 +30,8 @@ export default function Markets() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
 
+  console.log("📊 [MARKETS] Screen mounted/rendered");
+
   const [activeTab, setActiveTab] = useState("Stocks");
   const [activeFilter, setActiveFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
@@ -75,7 +77,7 @@ export default function Markets() {
   };
 
   return (
-    <YStack flex={1} bg={theme.background} pb={100}>
+    <YStack flex={1} bg={theme.background}>
       <ScrollView showsVerticalScrollIndicator={false}>
         {/* Enhanced Header */}
         <YStack p="$4" gap="$4">

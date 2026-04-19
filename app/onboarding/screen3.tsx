@@ -1,8 +1,10 @@
 import { YStack, Text, Button, XStack } from 'tamagui';
+import { useRouter } from 'expo-router';
 import { useState, useEffect } from 'react';
 import { useAuthStore } from '../store';
 
 export default function OnboardingScreen3() {
+  const router = useRouter();
   const setOnboardingCompleted = useAuthStore((state) => state.setOnboardingCompleted);
   const [animateElements, setAnimateElements] = useState(false);
 
@@ -12,6 +14,7 @@ export default function OnboardingScreen3() {
 
   const handleCreateAccount = () => {
     setOnboardingCompleted(true);
+    router.push('/auth/signup');
   };
 
   return (

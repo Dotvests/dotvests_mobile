@@ -9,7 +9,7 @@ type BalanceContextType = {
 const BalanceContext = createContext<BalanceContextType | null>(null);
 
 export const BalanceProvider = ({ children }: { children: React.ReactNode }) => {
-  const [balance, setBalance] = useState(1245680.75); 
+  const [balance, setBalance] = useState(0);
 
   return (
     <BalanceContext.Provider value={{ balance, setBalance }}>

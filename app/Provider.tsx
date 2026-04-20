@@ -1,11 +1,13 @@
 import { useColorScheme } from "react-native";
-import { TamaguiProvider, PortalProvider, type TamaguiProviderProps } from "tamagui";
+import { TamaguiProvider, type TamaguiProviderProps } from "tamagui";
 import { ToastProvider, ToastViewport } from "@tamagui/toast";
 import { CurrentToast } from "./CurrentToast";
 import { config } from "../tamagui.config";
 import { QueryProvider } from "./providers/QueryProvider";
 import { useAuthStore } from "./store";
 import { useEffect } from "react";
+import { PortalProvider } from "@tamagui/portal"; // ← separate import
+
 
 // Use the default config directly to avoid type errors with Variable types
 const customConfig = config;

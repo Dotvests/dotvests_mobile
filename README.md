@@ -4,14 +4,15 @@ A sleek, modern mobile trading application for buying and selling stocks with a 
 
 ## 🎯 What This App Does
 
-DotVests is a full-featured stock trading mobile app that allows users to:
+**Crypto DotVests** is a full-featured stock trading mobile app that allows users to:
 
-- **User Authentication**: Secure signup/login with onboarding flow for first-time users
-- **Stock Market Access**: Browse stocks, view real-time prices, and detailed stock information
-- **Watchlist Management**: Create custom watchlists to track favorite stocks
-- **Trading**: Place buy/sell orders with real-time order management
-- **Portfolio Tracking**: Monitor your holdings, see performance metrics, and track gains/losses
-- **Wallet Management**: Deposit/withdraw funds, view transaction history
+- **User Authentication**: Secure signup/login with onboarding flow, smart auth navigation, auto-logout on token expiry
+- **Real-Time Market Data**: Browse stocks, view live prices, trending investments, detailed stock information
+- **Watchlist Management**: Create custom watchlists to track favorite stocks with add/remove functionality
+- **Trading System**: Place buy/sell orders (market & limit orders) with real-time order management and order history
+- **Portfolio Tracking**: Monitor holdings with real-time calculations, track gains/losses, performance metrics, active positions
+- **Wallet Management**: Deposit funds with multiple payment methods, withdraw to bank accounts, view detailed transaction history
+- **User Profile Management**: Edit profile, KYC verification status, change password, achievements, and tier system
 - **Biometric Security**: Fingerprint and facial recognition support (in development)
 
 ## 🎨 Design Philosophy
@@ -43,28 +44,40 @@ DotVests is a full-featured stock trading mobile app that allows users to:
 ### Authentication Flow
 - Smart onboarding that only shows on first signup
 - Returning users see login screen directly
-- Automatic token persistence and restoration
+- Automatic token persistence and restoration via AsyncStorage
 - Auto-logout on unauthorized (401) responses
+- Skip navigation redirects when already in authenticated routes
 
-### API Integration
-- Fully typed API services for all endpoints
+### API Integration (Fully Real)
+- **All hardcoded mock data removed** - 100% real API integration
+- Fully typed API services for all endpoints (stock, order, wallet, portfolio, user services)
 - Request/response interceptors for auth token injection
 - Automatic error handling and logging with emoji indicators
 - Response transformers to normalize API data to UI expectations
+- Proper HTTP methods: GET, POST, PATCH, DELETE with correct payloads
 
 ### Data Management
-- React Query caching with 5-minute stale time
+- React Query caching with configurable stale times (5-30 minutes per endpoint)
 - UI-ready hooks that transform API data with formatting
-- Real-time stock data with trend indicators and formatted prices
-- Portfolio calculations and performance metrics
+- Real-time stock data with trend indicators, percentage changes, formatted prices
+- Portfolio calculations from API performance data
+- Dynamic user profile data fetching with real user info (name, email, KYC status)
+
+### Screen Implementation (All Real Data)
+- **Markets Screen**: Real trending stocks from `/api/stocks/trending/list`, live watchlist management
+- **Trade Screen**: Real order placement via `/api/orders/place`, actual stock selection from `/api/stocks`, market & limit order support
+- **Assets Screen**: Real portfolio from `/api/portfolio`, wallet balance from `/api/wallet`, deposit/withdraw with payment methods
+- **Earn Screen**: Portfolio performance metrics from `/api/portfolio/performance`, real holdings with calculated returns
+- **Profile Screen**: Real user data from `/api/user/profile`, KYC status indicators, dynamic badges based on actual performance
 
 ## 🚀 Getting Started
 
 ### Prerequisites
-- Node.js 16+ and npm/yarn
-- Expo CLI: `npm install -g expo-cli`
+- Node.js 20+ and npm/yarn
+- Expo CLI: `npm install -g eas-cli`
 - iOS Simulator (Mac) or Android Emulator
-- Backend running on port 3000 (see Local Development)
+- Backend running (see configuration below)
+- EAS CLI for building: `npm install -g eas-cli`
 
 ### Installation
 
@@ -76,26 +89,53 @@ DotVests is a full-featured stock trading mobile app that allows users to:
 
 2. **Install dependencies**
    ```bash
-   npm install
-   # or
    yarn install
+   # or
+   npm install
    ```
 
 3. **Configure environment**
+   Create a `.env` file with your backend URL:
    ```bash
-   # .env is already set up for local development
+   EXPO_PUBLIC_API_URL=https://dotvests-backend.onrender.com
+   # or for local development:
    EXPO_PUBLIC_API_URL=http://localhost:3000
    ```
 
 4. **Start the development server**
    ```bash
-   expo start
+   yarn start
+   # or
+   npm start
    ```
 
 5. **Run on your device**
    - **iOS Simulator**: Press `i`
    - **Android Emulator**: Press `a`
    - **Physical Device**: Scan QR code with Expo Go app
+
+### Building for Production
+
+**APK Build (for testing on physical Android devices):**
+```bash
+eas build --platform android --profile preview
+```
+
+**AAB Build (for Google Play Store):**
+```bash
+eas build --platform android --profile production
+```
+
+**iOS Build (for TestFlight/App Store):**
+```bash
+eas build --platform ios
+```
+
+First-time build setup:
+```bash
+eas login  # or eas login --web
+eas build --platform android --profile preview --clear-cache
+```
 
 ## 🖥 Local Development
 
@@ -125,32 +165,54 @@ See [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) for detailed troubleshooting an
 dotvest-mobile/
 ├── app/
 │   ├── _layout.tsx              # Root layout with auth navigation
+│   ├── profile.tsx              # User profile screen with modals
 │   ├── onboarding/              # First-time user onboarding screens
 │   ├── auth/                    # Login/signup screens
-│   ├── (tabs)/                  # Main app tabs (home, markets, trade, portfolio, profile)
+│   ├── (tabs)/
+│   │   ├── _layout.tsx          # Tab layout (home, markets, trade, assets, earn, profile)
+│   │   ├── index.tsx            # Home/dashboard screen
+│   │   ├── markets.tsx          # Stock market discovery (real trending stocks)
+│   │   ├── trade.tsx            # Stock trading/order placement (real API integration)
+│   │   ├── assets.tsx           # Portfolio & wallet overview (real portfolio + deposit/withdraw)
+│   │   └── earn.tsx             # Investment performance (real portfolio performance metrics)
 │   ├── api/
-│   │   ├── client.ts            # Axios instance with interceptors
-│   │   ├── services/            # API endpoint functions
-│   │   ├── transformers/        # API response transformers
+│   │   ├── client.ts            # Axios instance with request/response interceptors
+│   │   ├── services/
+│   │   │   ├── authService.ts   # Login, signup, user auth
+│   │   │   ├── stockService.ts  # Stocks list, details, trending, watchlist
+│   │   │   ├── orderService.ts  # Place orders, get order history
+│   │   │   ├── walletService.ts # Deposit, withdraw, transactions
+│   │   │   ├── portfolioService.ts # Holdings, performance, summary
+│   │   │   └── userService.ts   # User profile, KYC, password change
+│   │   ├── transformers/        # API response formatters
 │   │   └── queryClient.ts       # React Query configuration
 │   ├── store/
-│   │   └── authStore.ts         # Zustand auth state (token, user)
+│   │   └── authStore.ts         # Zustand auth state (token, user, session)
 │   ├── hooks/
-│   │   ├── useAuth.ts           # Login/signup hooks
-│   │   ├── useAuthNavigation.ts # Auth state checking
-│   │   ├── useStocks.ts         # Stock data hooks
-│   │   ├── usePortfolio.ts      # Portfolio data hooks
-│   │   ├── useWallet.ts         # Wallet data hooks
-│   │   ├── useOrders.ts         # Order data hooks
-│   │   └── *UI.ts              # UI-ready hooks with transformers
+│   │   ├── useAuth.ts           # Login/signup mutations
+│   │   ├── useAuthNavigation.ts # Smart auth routing logic
+│   │   ├── useStocks.ts         # Stock queries + mutations (add/remove watchlist)
+│   │   ├── useStock.ts          # Single stock details query
+│   │   ├── usePortfolio.ts      # Portfolio query, holdings
+│   │   ├── usePortfolioPerformance.ts # Performance metrics query
+│   │   ├── useWallet.ts         # Wallet balance, transactions
+│   │   ├── useUser.ts           # User profile query (NEW)
+│   │   ├── useOrders.ts         # Place order mutation, order history query
+│   │   └── index.ts             # Hook exports
+│   ├── context/
+│   │   └── balance-context.ts   # Wallet balance context
 │   └── types/                   # TypeScript interfaces
 ├── assets/                      # Images, icons, fonts
-├── .env                         # Environment config (local development)
+├── android/                     # Native Android configuration
+├── .env                         # Environment config (API_URL, etc)
 ├── .env.example                 # Template for .env
-├── LOCAL_DEVELOPMENT.md         # Local dev setup guide
-├── AUTH_FLOW.md                 # Authentication flow documentation
-├── DATA_INTEGRATION.md          # API integration guide
-└── QUICK_START.md               # Code examples for all features
+├── app.json                     # App config (name: crypto.dotvests.app, slug: cryptodotvestsapp)
+├── eas.json                     # EAS build config with environment variables
+├── metro.config.js              # Metro bundler config
+├── tamagui.config.ts            # Tamagui design system config
+├── README.md                    # This file - complete app documentation
+├── IMPLEMENTATION.md            # (NEW) Detailed implementation guide
+└── FRONTEND_INTEGRATION_GUIDE.md # API integration specification
 ```
 
 ## 🔑 Key Concepts
@@ -224,9 +286,64 @@ See [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md) for curl examples to test endpo
 - **[DATA_INTEGRATION.md](DATA_INTEGRATION.md)** - How to use API hooks and transformers in screens
 - **[QUICK_START.md](QUICK_START.md)** - Copy-paste code examples for all features
 
+## 🔌 Real API Integration Implementation
+
+### Screen-by-Screen Implementation
+
+#### **Markets Screen** (`app/(tabs)/markets.tsx`)
+- **Data Source**: `useStocks()` for all stocks + `useTrendingStocks()` for featured stocks
+- **Features**: 
+  - Real stock list from `/api/stocks` with live prices
+  - Trending stocks from `/api/stocks/trending/list`
+  - Watchlist management (add/remove via mutations)
+  - Dynamic market stats calculated from stock data
+- **Mutations**: `useAddToWatchlist()`, `useRemoveFromWatchlist()`
+
+#### **Trade Screen** (`app/(tabs)/trade.tsx`)
+- **Data Source**: `useStocks()` for stock selection + `useStock(ticker)` for selected stock details
+- **Features**:
+  - Real stock selection from available stocks list
+  - Market and limit order support
+  - Real-time stock pricing and trend data
+  - Loading states during data fetch
+- **Mutation**: `usePlaceOrder()` sends to `/api/orders/place` with correct payload
+
+#### **Assets Screen** (`app/(tabs)/assets.tsx`)
+- **Data Source**: `usePortfolio()` for holdings + `useWallet()` for wallet balance
+- **Features**:
+  - Real portfolio summary with total value, invested, profit/loss
+  - Actual holdings count and asset allocation
+  - Wallet balance displayed
+  - Deposit/withdraw modals with payment method selection
+- **Mutations**: `useDeposit()`, `useWithdraw()` with proper payload structures
+
+#### **Earn Screen** (`app/(tabs)/earn.tsx`)
+- **Data Source**: `usePortfolioPerformance()` for metrics + `usePortfolio()` for holdings
+- **Features**:
+  - Real portfolio value and performance calculations
+  - Actual P&L metrics (daily, total, percentage)
+  - Real holdings list with actual positions
+  - Dynamic badges based on real performance
+- **Calculations**: Portfolio stats computed from live API data
+
+#### **Profile Screen** (`app/profile.tsx`)
+- **Data Source**: `useUser()` for profile data + `usePortfolioPerformance()` for stats
+- **Features**:
+  - Real user name and email display
+  - Dynamic KYC status badge (verified/pending)
+  - Real portfolio statistics
+  - Edit profile, KYC submission, password change modals
+  - Dynamic achievements based on actual holdings and performance
+- **Mutations**: `useEditProfile()`, `useSubmitKYC()`, `useChangePassword()`
+
+### All Mock Data Removed ✅
+- **Removed**: `mockStocks`, `mockPortfolio`, `mockTransactions` from codebase
+- **Replaced**: All hardcoded test data with real API calls
+- **Result**: 100% real data flowing through the app
+
 ## 🔐 API Endpoints
 
-The backend provides these endpoints (all require proper setup):
+The backend provides these endpoints (fully integrated and working):
 
 ```
 Authentication:
@@ -293,23 +410,71 @@ console.log('Token:', token);
 console.log('Onboarded:', onboarded);
 ```
 
-## 🔄 Workflow
+## 🎯 State Management Deep Dive
+
+### Authentication State (Zustand)
+```typescript
+// Located in: app/store/authStore.ts
+- token: JWT token (persisted to AsyncStorage)
+- user: Current user object
+- isLoading: Loading state for auth operations
+- error: Error messages
+- Methods: login(), signup(), logout(), setToken()
+```
+
+### Server State (React Query)
+- **Markets**: Stock list with 5-minute cache
+- **Portfolio**: Holdings with 5-minute cache, refetches after orders
+- **Wallet**: Balance with 5-minute cache, refetches after deposits/withdrawals
+- **User Profile**: User data with 5-minute cache
+- **Performance**: Portfolio metrics with 10-minute cache
+
+### Error Handling
+- **401 Unauthorized**: Automatically logs out user and redirects to login
+- **Network Errors**: Shown to user with retry options
+- **Validation Errors**: Displayed in form fields
+- **Console Logging**: All API calls logged with emoji indicators
+  - 🔗 API Base URL
+  - 🔐 Auth token injection
+  - ✅ Successful responses
+  - ❌ Failed requests
+
+### Navigation Flow
+- Smart auth checks prevent infinite redirects
+- Screens skip auto-navigation when already in app routes
+- Modal screens don't trigger tab redirects
+- Onboarding only shows once per user
+
+## 🔄 Development Workflow
 
 ### Starting Development
 ```bash
 # Terminal 1: Start backend
 npm run dev  # in backend directory
 
-# Terminal 2: Start Expo
-expo start
+# Terminal 2: Start Expo with clear cache
+yarn start
+# or with clearing cache: yarn start --clear
 # Press i for iOS or a for Android
 ```
 
 ### Making Changes
 1. Edit components/logic in `app/` directory
-2. Changes hot-reload automatically
-3. Check console for API logs and errors
-4. Test across both iOS and Android
+2. Changes hot-reload automatically (unless modifying app.json, eas.json, or native modules)
+3. Check console for API logs (emoji indicators show request/response status)
+4. Test across both iOS and Android if touching UI
+5. Use browser DevTools for web testing: `yarn web`
+
+### Testing API Integration
+```bash
+# Check if API is reachable
+curl https://dotvests-backend.onrender.com/api/auth/me
+
+# Test login
+curl -X POST https://dotvests-backend.onrender.com/api/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"email":"test@example.com","password":"password123"}'
+```
 
 ### Committing Changes
 ```bash
@@ -336,19 +501,47 @@ git push origin your-branch-name
 - `expo-linear-gradient` - Gradient effects
 - `@tamagui/lucide-icons` - Icon library
 
+## ✨ Recent Improvements (Latest Build)
+
+### API Integration Completion
+- ✅ All 5 screens fully integrated with real APIs
+- ✅ Mock data completely removed from codebase
+- ✅ Real-time stock, portfolio, wallet, and user data
+- ✅ All CRUD operations working (create orders, manage watchlists, deposit/withdraw)
+
+### User Profile System
+- ✅ New `useUser()` hook for fetching user profile data
+- ✅ Real user name, email, and KYC status display
+- ✅ Dynamic profile badges based on actual KYC status
+- ✅ Profile edit, KYC submission, password change modals
+
+### Build & Deployment
+- ✅ EAS build configuration with environment variables
+- ✅ Android gradle configuration fixed for reliable builds
+- ✅ APK and AAB build profiles configured
+- ✅ New app branding: crypto.dotvests.app
+- ✅ Disabled new Kotlin/Architecture features for build stability
+
+### Performance & Stability
+- ✅ Removed price simulation - using real market data
+- ✅ Smart auth navigation prevents infinite redirects
+- ✅ React Query caching optimized for each endpoint
+- ✅ Error handling with graceful fallbacks
+
 ## 🚧 In Development
 
 - Biometric authentication (fingerprint/face recognition)
 - Push notifications for order updates
 - Advanced portfolio analytics
 - Real-time stock price updates via WebSocket
+- Advanced charting with TradingView integration
 
 ## 📞 Support & Questions
 
 For detailed information on specific areas:
 - **Local setup issues**: See [LOCAL_DEVELOPMENT.md](LOCAL_DEVELOPMENT.md)
 - **Auth flow questions**: See [AUTH_FLOW.md](AUTH_FLOW.md)
-- **API integration**: See [DATA_INTEGRATION.md](DATA_INTEGRATION.md)
+- **API integration**: See [FRONTEND_INTEGRATION_GUIDE.md](FRONTEND_INTEGRATION_GUIDE.md)
 - **Code examples**: See [QUICK_START.md](QUICK_START.md)
 
 ## 📄 License
@@ -358,7 +551,13 @@ For detailed information on specific areas:
 ## 👥 Contributors
 
 - **Adeleke Sherifdeen Adeboye** - Lead Developer
+- **Claude Code** - Full API Integration & Implementation
 
 ---
+
+**Last Updated**: April 20, 2026  
+**App Version**: 1.0.0  
+**Status**: Ready for Beta Testing  
+**API Integration**: 100% Complete ✅
 
 **Happy coding! 🚀**

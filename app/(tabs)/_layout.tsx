@@ -19,6 +19,7 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
+        headerShown: true,
         header: () => (
           <LinearGradient
             colors={["rgba(26, 26, 26, 0.95)", "rgba(26, 26, 26, 0.85)"]}
@@ -70,7 +71,7 @@ export default function TabLayout() {
                 shadowOffset={{ width: 0, height: 0 }}
                 shadowRadius={20}
                 shadowOpacity={0.3}
-                onPress={() => router.push("/profile")}
+                onPress={() => router.navigate("/profile")}
               >
                 <Text fontSize={16} fontWeight="500"  color="#000">
                   A

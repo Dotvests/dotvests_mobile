@@ -48,9 +48,11 @@ export function useAuthNavigation() {
       const inAuthGroup = segments?.[0] === 'auth';
       const inOnboardingGroup = segments?.[0] === 'onboarding';
       const inAppGroup = segments?.[0] === '(tabs)';
+      const inProfileScreen = segments?.[0] === 'profile';
+      const inModalScreen = segments?.[0] === 'modal';
 
-      // Don't auto-navigate while in onboarding or auth - let user click buttons
-      if (inOnboardingGroup || inAuthGroup) {
+      // Don't auto-navigate while in onboarding, auth, app, profile, or modal - let user navigate freely
+      if (inOnboardingGroup || inAuthGroup || inAppGroup || inProfileScreen || inModalScreen) {
         return;
       }
 

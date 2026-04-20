@@ -6,6 +6,9 @@ export { useMutation } from './useMutation';
 export { useLogin, useSignup, useLogout } from './useAuth';
 export { useAuthNavigation } from './useAuthNavigation';
 
+// User hooks
+export { useUser } from './useUser';
+
 // Stock hooks
 export {
   useStocks,

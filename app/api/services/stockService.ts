@@ -13,6 +13,18 @@ export interface StockDetails extends Stock {
   change?: number;
 }
 
+export interface TrendingStock {
+  id: number;
+  name: string;
+  ticker: string;
+  expected_apy: number;
+  risk_level: string;
+  min_investment: number;
+  current_price: number;
+  icon: string;
+  description: string;
+}
+
 export const stockService = {
   // Get all stocks
   getStocks: async () => {
@@ -30,6 +42,16 @@ export const stockService = {
       success: boolean;
       stock: StockDetails;
     }>(`/api/stocks/${ticker}`);
+    return response.data;
+  },
+
+  // Get trending stocks
+  getTrendingStocks: async () => {
+    const response = await apiClient.get<{
+      success: boolean;
+      count: number;
+      trending: TrendingStock[];
+    }>('/api/stocks/trending/list');
     return response.data;
   },
 

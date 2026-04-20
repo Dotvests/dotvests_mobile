@@ -6,17 +6,23 @@ import {
   ScrollView,
   Button,
   Switch,
+  Sheet,
+  Input,
+  Spinner,
 } from "tamagui";
 import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { useState, useEffect, useMemo } from "react";
 import {
-  mockPortfolio,
-  mockTransactions,
-  mockStocks,
   formatPrice,
 } from "commons/mockStocks";
 import { useBalance } from "app/context/balance-context";
+import { X } from "@tamagui/lucide-icons";
+import { userService } from "app/api/services";
+import { useAuthStore } from "app/store";
+import { usePortfolio, usePortfolioPerformance } from "app/hooks/usePortfolio";
+import { useWallet } from "app/hooks/useWallet";
+import { useUser } from "app/hooks/useUser";
 
 type SettingItem = {
   icon: string;
@@ -56,51 +62,150 @@ export default function Profile() {
   const [biometricAuth, setBiometricAuth] = useState(true);
   const [animateStats, setAnimateStats] = useState(false);
 
+  // Modal states
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [showKYCModal, setShowKYCModal] = useState(false);
+  const [showPasswordModal, setShowPasswordModal] = useState(false);
+
+  // Fetch user data
+  const { data: userData } = useUser();
+  const user = userData?.user;
+
+  // Form states
+  const [fullName, setFullName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [bvn, setBvn] = useState("");
+  const [nin, setNin] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+
+  // Loading states
+  const [editLoading, setEditLoading] = useState(false);
+  const [kycLoading, setKycLoading] = useState(false);
+  const [passwordLoading, setPasswordLoading] = useState(false);
+
+  const handleEditProfile = async () => {
+    if (!fullName || !phone) {
+      alert("Please fill in all fields");
+      return;
+    }
+
+    setEditLoading(true);
+    try {
+      await userService.updateProfile({
+        full_name: fullName,
+        phone,
+      });
+      alert("Profile updated successfully!");
+      setShowEditModal(false);
+    } catch (error: any) {
+      alert(error.response?.data?.message || "Failed to update profile");
+    } finally {
+      setEditLoading(false);
+    }
+  };
+
+  const handleSubmitKYC = async () => {
+    if (!bvn || !nin) {
+      alert("Please fill in all fields");
+      return;
+    }
+
+    setKycLoading(true);
+    try {
+      await userService.submitKYC(bvn, nin);
+      alert("KYC submitted! Review within 24-48 hours.");
+      setShowKYCModal(false);
+      setBvn("");
+      setNin("");
+    } catch (error: any) {
+      alert(error.response?.data?.message || "Failed to submit KYC");
+    } finally {
+      setKycLoading(false);
+    }
+  };
+
+  const handleChangePassword = async () => {
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      alert("Please fill in all fields");
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      alert("New passwords do not match");
+      return;
+    }
+
+    if (newPassword.length < 8) {
+      alert("Password must be at least 8 characters");
+      return;
+    }
+
+    setPasswordLoading(true);
+    try {
+      await userService.changePassword(currentPassword, newPassword);
+      alert("Password changed successfully!");
+      setShowPasswordModal(false);
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (error: any) {
+      alert(error.response?.data?.message || "Failed to change password");
+    } finally {
+      setPasswordLoading(false);
+    }
+  };
+
+  // Fetch real data from API
+  const { data: portfolioApiData } = usePortfolio();
+  const { data: performanceData } = usePortfolioPerformance();
+  const { data: walletData } = useWallet();
+
   useEffect(() => {
     setTimeout(() => setAnimateStats(true), 300);
   }, []);
 
-  // Calculate portfolio data from mock data
+  // Initialize form with user data
+  useEffect(() => {
+    if (user) {
+      setFullName(user.full_name || "");
+      setPhone(user.phone || "");
+    }
+  }, [user]);
+
+  // Calculate portfolio data from API
   const portfolioData = useMemo(() => {
-    const totalInvested = mockPortfolio.reduce(
-      (sum, holding) => sum + holding.totalInvested,
-      0
-    );
-    const totalCurrentValue = mockPortfolio.reduce(
-      (sum, holding) => sum + holding.currentValue,
-      0
-    );
-    const totalProfitLoss = mockPortfolio.reduce(
-      (sum, holding) => sum + holding.profitLoss,
-      0
-    );
-    const totalProfitLossPercent = (totalProfitLoss / totalInvested) * 100;
-    const totalPortfolioValue = totalCurrentValue + balance;
+    const perf = performanceData?.performance || {
+      wallet_balance: 0,
+      portfolio_value: 0,
+      total_assets: 0,
+      total_trades: 0,
+      total_invested: 0,
+      total_from_sales: 0,
+    };
 
-    // Calculate today's P&L (mock daily change)
-    const todaysPL = mockPortfolio.reduce((sum, holding) => {
-      const stock = mockStocks.find((s) => s.symbol === holding.stockSymbol);
-      const dailyChange = stock
-        ? parseFloat(stock.changeValue.replace("+", "").replace("-", "")) *
-          holding.quantity
-        : 0;
-      return sum + dailyChange;
-    }, 0);
+    const totalProfitLoss = perf.total_invested > 0
+      ? perf.portfolio_value - perf.total_invested
+      : 0;
+    const totalProfitLossPercent = perf.total_invested > 0
+      ? (totalProfitLoss / perf.total_invested) * 100
+      : 0;
 
-    const todaysPLPercent = (todaysPL / totalCurrentValue) * 100;
+    const apiHoldings = portfolioApiData?.holdings || [];
 
     return {
-      totalPortfolioValue,
-      totalCurrentValue,
-      totalInvested,
+      totalPortfolioValue: perf.total_assets,
+      totalCurrentValue: perf.portfolio_value,
+      totalInvested: perf.total_invested,
       totalProfitLoss,
       totalProfitLossPercent,
-      todaysPL,
-      todaysPLPercent,
-      activePositions: mockPortfolio.length,
-      totalTransactions: mockTransactions.length,
+      todaysPL: 0,
+      todaysPLPercent: 0,
+      activePositions: apiHoldings.length,
+      totalTransactions: perf.total_trades,
     };
-  }, [mockPortfolio, balance]);
+  }, [performanceData, portfolioApiData]);
 
   const portfolioStats = [
     {
@@ -166,11 +271,11 @@ export default function Profile() {
   const settingsItems: SettingItem[] = [
     {
       icon: "🔒",
-      title: "Security & Login",
-      subtitle: "Password, 2FA, biometric",
-      badge: "Secured",
-      badgeColor: "#00C076",
-      // onPress: () => router.push("/security-settings"),
+      title: "Change Password",
+      subtitle: "Update your security settings",
+      badge: "Important",
+      badgeColor: "#FF6838",
+      onPress: () => setShowPasswordModal(true),
     },
     {
       icon: "🔔",
@@ -192,8 +297,6 @@ export default function Profile() {
       icon: "💳",
       title: "Payment Methods",
       subtitle: "Banks, cards, crypto wallets",
-      badge: "3 linked",
-      badgeColor: "#D4AF37",
       // onPress: () => router.push("/payment-methods"),
     },
     {
@@ -220,8 +323,6 @@ export default function Profile() {
       icon: "🎯",
       title: "Investment Goals",
       subtitle: "Set and track your targets",
-      badge: "2 active",
-      badgeColor: "#8B5CF6",
       // onPress: () => router.push("/investment-goals"),
     },
   ];
@@ -297,7 +398,7 @@ export default function Profile() {
                   shadowOpacity={0.4}
                 >
                   <Text fontSize={42} fontWeight="900" color="#000">
-                    A
+                    {user?.full_name?.charAt(0).toUpperCase() || "U"}
                   </Text>
                 </YStack>
               </LinearGradient>
@@ -309,46 +410,50 @@ export default function Profile() {
                   color="#D4AF37"
                   letterSpacing={-0.5}
                 >
-                  Adeola Johnson
+                  {user?.full_name || "User"}
                 </Text>
                 <Text fontSize={16} color="rgba(255, 255, 255, 0.8)" mb="$3">
-                  Premium Investor • Since 2023
+                  {user?.email || "investor@dotvest.com"}
                 </Text>
                 <XStack gap="$2" items="center" flexWrap="wrap">
-                  <YStack
-                    bg="rgba(0, 192, 118, 0.1)"
-                    px="$3"
-                    py="$1.5"
-                    style={{ borderRadius: 20 }}
-                    borderWidth={1}
-                    borderColor="rgba(0, 192, 118, 0.3)"
-                  >
-                    <XStack items="center" gap="$1.5">
-                      <Text fontSize={12} color="#00C076">
-                        🛡️
-                      </Text>
-                      <Text fontSize={12} color="#00C076" fontWeight="700">
-                        KYC Verified
-                      </Text>
-                    </XStack>
-                  </YStack>
-                  <YStack
-                    bg="rgba(212, 175, 55, 0.1)"
-                    px="$3"
-                    py="$1.5"
-                    style={{ borderRadius: 20 }}
-                    borderWidth={1}
-                    borderColor="rgba(212, 175, 55, 0.3)"
-                  >
-                    <XStack items="center" gap="$1.5">
-                      <Text fontSize={12} color="#D4AF37">
-                        ⭐
-                      </Text>
-                      <Text fontSize={12} color="#D4AF37" fontWeight="700">
-                        Gold Tier
-                      </Text>
-                    </XStack>
-                  </YStack>
+                  {user?.kyc_status === "verified" && (
+                    <YStack
+                      bg="rgba(0, 192, 118, 0.1)"
+                      px="$3"
+                      py="$1.5"
+                      style={{ borderRadius: 20 }}
+                      borderWidth={1}
+                      borderColor="rgba(0, 192, 118, 0.3)"
+                    >
+                      <XStack items="center" gap="$1.5">
+                        <Text fontSize={12} color="#00C076">
+                          🛡️
+                        </Text>
+                        <Text fontSize={12} color="#00C076" fontWeight="700">
+                          KYC Verified
+                        </Text>
+                      </XStack>
+                    </YStack>
+                  )}
+                  {user?.kyc_status !== "verified" && (
+                    <YStack
+                      bg="rgba(255, 104, 56, 0.1)"
+                      px="$3"
+                      py="$1.5"
+                      style={{ borderRadius: 20 }}
+                      borderWidth={1}
+                      borderColor="rgba(255, 104, 56, 0.3)"
+                    >
+                      <XStack items="center" gap="$1.5">
+                        <Text fontSize={12} color="#FF6838">
+                          ⚠️
+                        </Text>
+                        <Text fontSize={12} color="#FF6838" fontWeight="700">
+                          KYC Pending
+                        </Text>
+                      </XStack>
+                    </YStack>
+                  )}
                   {portfolioData.totalProfitLossPercent >= 5 && (
                     <YStack
                       bg="rgba(139, 92, 246, 0.1)"
@@ -380,7 +485,7 @@ export default function Profile() {
                 borderWidth={2}
                 borderColor="#D4AF37"
                 pressStyle={{ bg: "rgba(212, 175, 55, 0.2)" }}
-                // onPress={() => router.push("/edit-profile")}
+                onPress={() => setShowEditModal(true)}
                 height={48}
                 //@ts-ignore
                 borderRadius={12}
@@ -395,13 +500,13 @@ export default function Profile() {
                 borderWidth={2}
                 borderColor="rgba(255, 255, 255, 0.1)"
                 pressStyle={{ bg: "rgba(255, 255, 255, 0.05)" }}
-                // onPress={() => router.push("/share-profile")}
+                onPress={() => setShowKYCModal(true)}
                 height={48}
                 //@ts-ignore
                 borderRadius={12}
               >
                 <Text color="#FFF" fontWeight="700" fontSize={15}>
-                  📤 Share
+                  🛡️ Verify KYC
                 </Text>
               </Button>
             </XStack>
@@ -794,6 +899,253 @@ export default function Profile() {
           </YStack>
         </YStack>
       </YStack>
+
+      {/* Edit Profile Modal */}
+      <Sheet
+        open={showEditModal}
+        onOpenChange={setShowEditModal}
+        snapPoints={[75]}
+        dismissOnSnapToBottom
+      >
+        <Sheet.Overlay />
+        <Sheet.Frame bg="#1A1A1A" gap="$4" padding="$4">
+          <XStack justify="space-between" items="center">
+            <Text fontSize={20} fontWeight="700" color="#D4AF37">
+              Edit Profile
+            </Text>
+            <Button
+              size="$2"
+              circular
+              chromeless
+              onPress={() => setShowEditModal(false)}
+            >
+              <X size="$1" color="#FFF" />
+            </Button>
+          </XStack>
+
+          <YStack gap="$3">
+            <YStack>
+              <Text fontSize={14} fontWeight="600" color="#FFF" mb="$2">
+                Full Name
+              </Text>
+              <Input
+                value={fullName}
+                onChangeText={setFullName}
+                bg="rgba(0, 0, 0, 0.4)"
+                borderWidth={1}
+                borderColor="rgba(212, 175, 55, 0.3)"
+                color="#FFF"
+                style={{ borderRadius: 12 }}
+                padding="$3"
+              />
+            </YStack>
+
+            <YStack>
+              <Text fontSize={14} fontWeight="600" color="#FFF" mb="$2">
+                Phone Number
+              </Text>
+              <Input
+                value={phone}
+                onChangeText={setPhone}
+                placeholder="08012345678"
+                keyboardType="number-pad"
+                bg="rgba(0, 0, 0, 0.4)"
+                borderWidth={1}
+                borderColor="rgba(212, 175, 55, 0.3)"
+                color="#FFF"
+                style={{ borderRadius: 12 }}
+                padding="$3"
+              />
+            </YStack>
+
+            <Button
+              bg="#D4AF37"
+              color="#000"
+              fontWeight="700"
+              disabled={editLoading}
+              onPress={handleEditProfile}
+              style={{ borderRadius: 12 }}
+              height="$5"
+            >
+              {editLoading ? <Spinner color="#000" /> : "Save Changes"}
+            </Button>
+          </YStack>
+        </Sheet.Frame>
+      </Sheet>
+
+      {/* KYC Modal */}
+      <Sheet
+        open={showKYCModal}
+        onOpenChange={setShowKYCModal}
+        snapPoints={[80]}
+        dismissOnSnapToBottom
+      >
+        <Sheet.Overlay />
+        <Sheet.Frame bg="#1A1A1A" gap="$4" padding="$4">
+          <XStack justify="space-between" items="center">
+            <Text fontSize={20} fontWeight="700" color="#D4AF37">
+              Verify KYC
+            </Text>
+            <Button
+              size="$2"
+              circular
+              chromeless
+              onPress={() => setShowKYCModal(false)}
+            >
+              <X size="$1" color="#FFF" />
+            </Button>
+          </XStack>
+
+          <YStack gap="$3">
+            <Text fontSize={13} color="rgba(255, 255, 255, 0.7)">
+              Submit your KYC details for verification. Review takes 24-48 hours.
+            </Text>
+
+            <YStack>
+              <Text fontSize={14} fontWeight="600" color="#FFF" mb="$2">
+                BVN (Bank Verification Number)
+              </Text>
+              <Input
+                value={bvn}
+                onChangeText={setBvn}
+                placeholder="11 digit BVN"
+                keyboardType="number-pad"
+                maxLength={11}
+                bg="rgba(0, 0, 0, 0.4)"
+                borderWidth={1}
+                borderColor="rgba(212, 175, 55, 0.3)"
+                color="#FFF"
+                style={{ borderRadius: 12 }}
+                padding="$3"
+              />
+            </YStack>
+
+            <YStack>
+              <Text fontSize={14} fontWeight="600" color="#FFF" mb="$2">
+                NIN (National Identification Number)
+              </Text>
+              <Input
+                value={nin}
+                onChangeText={setNin}
+                placeholder="11 digit NIN"
+                keyboardType="number-pad"
+                maxLength={11}
+                bg="rgba(0, 0, 0, 0.4)"
+                borderWidth={1}
+                borderColor="rgba(212, 175, 55, 0.3)"
+                color="#FFF"
+                style={{ borderRadius: 12 }}
+                padding="$3"
+              />
+            </YStack>
+
+            <Button
+              bg="#D4AF37"
+              color="#000"
+              fontWeight="700"
+              disabled={kycLoading}
+              onPress={handleSubmitKYC}
+              style={{ borderRadius: 12 }}
+              height="$5"
+            >
+              {kycLoading ? <Spinner color="#000" /> : "Submit KYC"}
+            </Button>
+          </YStack>
+        </Sheet.Frame>
+      </Sheet>
+
+      {/* Change Password Modal */}
+      <Sheet
+        open={showPasswordModal}
+        onOpenChange={setShowPasswordModal}
+        snapPoints={[85]}
+        dismissOnSnapToBottom
+      >
+        <Sheet.Overlay />
+        <Sheet.Frame bg="#1A1A1A" gap="$4" padding="$4">
+          <XStack justify="space-between" items="center">
+            <Text fontSize={20} fontWeight="700" color="#D4AF37">
+              Change Password
+            </Text>
+            <Button
+              size="$2"
+              circular
+              chromeless
+              onPress={() => setShowPasswordModal(false)}
+            >
+              <X size="$1" color="#FFF" />
+            </Button>
+          </XStack>
+
+          <YStack gap="$3">
+            <YStack>
+              <Text fontSize={14} fontWeight="600" color="#FFF" mb="$2">
+                Current Password
+              </Text>
+              <Input
+                value={currentPassword}
+                onChangeText={setCurrentPassword}
+                secureTextEntry
+                placeholder="Enter current password"
+                bg="rgba(0, 0, 0, 0.4)"
+                borderWidth={1}
+                borderColor="rgba(212, 175, 55, 0.3)"
+                color="#FFF"
+                style={{ borderRadius: 12 }}
+                padding="$3"
+              />
+            </YStack>
+
+            <YStack>
+              <Text fontSize={14} fontWeight="600" color="#FFF" mb="$2">
+                New Password
+              </Text>
+              <Input
+                value={newPassword}
+                onChangeText={setNewPassword}
+                secureTextEntry
+                placeholder="Enter new password (min 8 chars)"
+                bg="rgba(0, 0, 0, 0.4)"
+                borderWidth={1}
+                borderColor="rgba(212, 175, 55, 0.3)"
+                color="#FFF"
+                style={{ borderRadius: 12 }}
+                padding="$3"
+              />
+            </YStack>
+
+            <YStack>
+              <Text fontSize={14} fontWeight="600" color="#FFF" mb="$2">
+                Confirm Password
+              </Text>
+              <Input
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+                secureTextEntry
+                placeholder="Confirm new password"
+                bg="rgba(0, 0, 0, 0.4)"
+                borderWidth={1}
+                borderColor="rgba(212, 175, 55, 0.3)"
+                color="#FFF"
+                style={{ borderRadius: 12 }}
+                padding="$3"
+              />
+            </YStack>
+
+            <Button
+              bg="#D4AF37"
+              color="#000"
+              fontWeight="700"
+              disabled={passwordLoading}
+              onPress={handleChangePassword}
+              style={{ borderRadius: 12 }}
+              height="$5"
+            >
+              {passwordLoading ? <Spinner color="#000" /> : "Change Password"}
+            </Button>
+          </YStack>
+        </Sheet.Frame>
+      </Sheet>
     </ScrollView>
   );
 }

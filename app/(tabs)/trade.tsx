@@ -17,87 +17,67 @@ import {
   TrendingUp,
   TrendingDown,
 } from "@tamagui/lucide-icons";
-import {
-  mockStocks,
-  getStockBySymbol,
-  formatPrice,
-  getChangeColor,
-  parseChangePercent,
-  TokenizedStock,
-  Transaction,
-} from "commons/mockStocks";
+import { useStocks, useStock, usePlaceOrder } from "app/hooks";
+import { Stock, StockDetails } from "app/api/services/stockService";
+
+const formatPrice = (price: number) => {
+  return new Intl.NumberFormat("en-NG", {
+    style: "currency",
+    currency: "NGN",
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(price);
+};
 
 export default function Trade() {
   console.log("⚡ [TRADE] Screen mounted/rendered");
   const router = useRouter();
   const theme = useTheme();
 
-  const [selectedStock, setSelectedStock] = useState<TokenizedStock>(
-    mockStocks[0]
-  );
   const [quantity, setQuantity] = useState<string>("10");
   const [orderType, setOrderType] = useState<"market" | "limit">("market");
   const [limitPrice, setLimitPrice] = useState<string>("");
-  const [isTransacting, setIsTransacting] = useState(false);
   const [transactionSuccess, setTransactionSuccess] = useState<string | null>(
     null
   );
   const [activeTab, setActiveTab] = useState<"buy" | "sell">("buy");
-  const [stockPrices, setStockPrices] = useState<TokenizedStock[]>(mockStocks);
+  const [selectedStockTicker, setSelectedStockTicker] = useState<string>("");
 
-  const { balance, setBalance } = useBalance();
+  const { balance } = useBalance();
 
-  // Simulate real-time price updates
+  // Fetch all stocks
+  const { data: stocksData, isLoading: stocksLoading } = useStocks();
+  const stocks = stocksData?.stocks || [];
+
+  // Initialize selected stock ticker from first stock
   useEffect(() => {
-    const interval = setInterval(() => {
-      setStockPrices((prevPrices) =>
-        prevPrices.map((stock) => {
-          const volatility = Math.random() * 0.008 - 0.004; // -0.4% to +0.4% random change
-          const newPrice = stock.price * (1 + volatility);
-          const priceChange = newPrice - stock.price;
-          const currentChangeValue = parseFloat(
-            stock.changeValue.replace("+", "").replace("-", "")
-          );
-          const newChangeValue = currentChangeValue + priceChange;
-          const changePercent =
-            (newChangeValue / (newPrice - newChangeValue)) * 100;
-
-          return {
-            ...stock,
-            price: newPrice,
-            change: `${changePercent > 0 ? "+" : ""}${changePercent.toFixed(
-              2
-            )}%`,
-            trend: changePercent >= 0 ? ("up" as const) : ("down" as const),
-            changeValue: `${
-              newChangeValue > 0 ? "+" : ""
-            }${newChangeValue.toFixed(2)}`,
-          };
-        })
-      );
-    }, 8000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  // Update selected stock when prices change
-  useEffect(() => {
-    const updatedStock = stockPrices.find(
-      (s) => s.symbol === selectedStock.symbol
-    );
-    if (updatedStock) {
-      setSelectedStock(updatedStock);
+    if (stocks.length > 0 && !selectedStockTicker) {
+      setSelectedStockTicker(stocks[0].ticker);
     }
-  }, [stockPrices, selectedStock.symbol]);
+  }, [stocks, selectedStockTicker]);
+
+  // Fetch selected stock details
+  const { data: selectedStockData, isLoading: stockDetailsLoading } =
+    useStock(selectedStockTicker);
+  const selectedStock = selectedStockData?.stock;
+
+  // Place order mutation
+  const { mutate: placeOrder, isPending: isTransacting } = usePlaceOrder();
 
   const currentPrice =
     orderType === "limit" && limitPrice
       ? parseFloat(limitPrice)
-      : selectedStock.price;
+      : selectedStock?.price || 0;
   const quantityNum = parseFloat(quantity) || 0;
   const totalAmount = currentPrice * quantityNum;
 
   const handleTransaction = (type: "buy" | "sell") => {
+    if (!selectedStock) {
+      setTransactionSuccess("❌ Please select a stock.");
+      setTimeout(() => setTransactionSuccess(null), 3000);
+      return;
+    }
+
     if (quantityNum <= 0) {
       setTransactionSuccess("❌ Please enter a valid quantity.");
       setTimeout(() => setTransactionSuccess(null), 3000);
@@ -110,41 +90,42 @@ export default function Trade() {
       return;
     }
 
-    const newBalance =
-      type === "buy" ? balance - totalAmount : balance + totalAmount;
-
-    setIsTransacting(true);
     setTransactionSuccess(null);
 
-    setTimeout(() => {
-      setBalance(newBalance);
-      setIsTransacting(false);
-
-      const transaction: Omit<Transaction, "id"> = {
-        stockSymbol: selectedStock.symbol,
+    placeOrder(
+      {
+        stock_id: selectedStock.id,
         type,
         quantity: quantityNum,
         price: currentPrice,
-        total: totalAmount,
-        timestamp: new Date(),
-        status: "completed",
-      };
+      },
+      {
+        onSuccess: (response) => {
+          setTransactionSuccess(
+            type === "buy"
+              ? `✅ Bought ${quantityNum} ${selectedStock.ticker} shares for ${formatPrice(
+                  totalAmount
+                )}`
+              : `✅ Sold ${quantityNum} ${selectedStock.ticker} shares for ${formatPrice(
+                  totalAmount
+                )}`
+          );
 
-      setTransactionSuccess(
-        type === "buy"
-          ? `✅ Bought ${quantityNum} ${
-              selectedStock.symbol
-            } shares for ${formatPrice(totalAmount)}`
-          : `✅ Sold ${quantityNum} ${
-              selectedStock.symbol
-            } shares for ${formatPrice(totalAmount)}`
-      );
+          setQuantity("10");
+          setLimitPrice("");
 
-      setQuantity("10");
-      setLimitPrice("");
-
-      setTimeout(() => setTransactionSuccess(null), 4000);
-    }, 2000);
+          setTimeout(() => setTransactionSuccess(null), 4000);
+        },
+        onError: (error: any) => {
+          setTransactionSuccess(
+            `❌ Order failed: ${
+              error?.response?.data?.message || "Please try again"
+            }`
+          );
+          setTimeout(() => setTransactionSuccess(null), 4000);
+        },
+      }
+    );
   };
 
   const StockSelector = () => (
@@ -154,16 +135,16 @@ export default function Trade() {
       </Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <XStack gap="$2">
-          {stockPrices.map((stock) => (
+          {stocks.map((stock) => (
             <Button
-              key={stock.symbol}
-              onPress={() => setSelectedStock(stock)}
+              key={stock.ticker}
+              onPress={() => setSelectedStockTicker(stock.ticker)}
               bg={
-                selectedStock.symbol === stock.symbol ? "#D4AF37" : theme.card
+                selectedStockTicker === stock.ticker ? "#D4AF37" : theme.card
               }
               borderWidth={1}
               borderColor={
-                selectedStock.symbol === stock.symbol
+                selectedStockTicker === stock.ticker
                   ? "#D4AF37"
                   : "rgba(212, 175, 55, 0.3)"
               }
@@ -172,26 +153,22 @@ export default function Trade() {
               style={{ borderRadius: 8 }}
             >
               <YStack items="center" gap="$1" width={80}>
-                
                 <Text
                   fontSize={12}
                   fontWeight="600"
                   color={
-                    selectedStock.symbol === stock.symbol ? "#000" : "#FFF"
+                    selectedStockTicker === stock.ticker ? "#000" : "#FFF"
                   }
                 >
-                  {stock.symbol}
+                  {stock.ticker}
                 </Text>
                 <Text
                   fontSize={10}
-                  //@ts-ignore
                   color={
-                    selectedStock.symbol === stock.symbol
-                      ? "#000"
-                      : getChangeColor(stock.trend)
+                    selectedStockTicker === stock.ticker ? "#000" : "#FFF"
                   }
                 >
-                  {stock.change}
+                  {formatPrice(stock.price)}
                 </Text>
               </YStack>
             </Button>
@@ -216,114 +193,121 @@ export default function Trade() {
           <StockSelector />
 
           {/* Selected Stock Info */}
-          <YStack
-            bg={theme.card}
-            style={{ borderRadius: 8 }}
-            p="$4"
-            borderWidth={1}
-            borderColor="rgba(212, 175, 55, 0.3)"
-            mb="$4"
-          >
-            <XStack
-              justify="space-between"
-              style={{ alignItems: "center" }}
-              mb="$3"
+          {stockDetailsLoading ? (
+            <YStack
+              bg={theme.card}
+              style={{ borderRadius: 8 }}
+              p="$4"
+              borderWidth={1}
+              borderColor="rgba(212, 175, 55, 0.3)"
+              mb="$4"
+              justify="center"
             >
-              <XStack style={{ alignItems: "center" }} gap="$3">
-                <Image
-                  source={selectedStock.logo}
-                  width={40}
-                  height={40}
-                  borderRadius={20}
-                  borderWidth={1}
-                  borderColor="rgba(212, 175, 55, 0.3)"
-                  shadowColor="rgba(212, 175, 55, 0.3)"
-                  shadowOffset={{ width: 0, height: 2 }}
-                  shadowRadius={4}
-                  shadowOpacity={0.5}
-                />
-                <YStack>
-                  <Text fontSize={18} fontWeight="600" color="#FFF">
-                    {selectedStock.name}
+              <Text color="#888" textAlign="center">
+                Loading stock details...
+              </Text>
+            </YStack>
+          ) : selectedStock ? (
+            <YStack
+              bg={theme.card}
+              style={{ borderRadius: 8 }}
+              p="$4"
+              borderWidth={1}
+              borderColor="rgba(212, 175, 55, 0.3)"
+              mb="$4"
+            >
+              <XStack
+                justify="space-between"
+                style={{ alignItems: "center" }}
+                mb="$3"
+              >
+                <XStack style={{ alignItems: "center" }} gap="$3">
+                  <YStack>
+                    <Text fontSize={18} fontWeight="600" color="#FFF">
+                      {selectedStock.name}
+                    </Text>
+                    <Text fontSize={14} color="#888">
+                      {selectedStock.ticker}
+                      {selectedStock.sector && ` • ${selectedStock.sector}`}
+                    </Text>
+                  </YStack>
+                </XStack>
+                <YStack style={{ alignItems: "flex-end" }}>
+                  <Text fontSize={20} fontWeight="700" color="#D4AF37">
+                    {formatPrice(selectedStock.price)}
                   </Text>
-                  <Text fontSize={14} color="#888">
-                    {selectedStock.symbol} • {selectedStock.sector}
+                  <XStack gap="$2" style={{ alignItems: "center" }}>
+                    {(selectedStock.change || 0) >= 0 ? (
+                      <ArrowUpRight size="$1" color="#00C076" />
+                    ) : (
+                      <ArrowDownRight size="$1" color="#FF6838" />
+                    )}
+                    <Text
+                      color={
+                        (selectedStock.change || 0) >= 0 ? "#00C076" : "#FF6838"
+                      }
+                      fontSize={14}
+                    >
+                      {selectedStock.change?.toFixed(2) || "0.00"}%
+                    </Text>
+                  </XStack>
+                </YStack>
+              </XStack>
+
+              {/* Mini Chart Placeholder */}
+              <YStack
+                height={120}
+                bg="#121212"
+                style={{ borderRadius: 8, alignItems: "center" }}
+                borderWidth={1}
+                borderColor="rgba(212, 175, 55, 0.3)"
+                justify="center"
+                mb="$3"
+              >
+                {(selectedStock.change || 0) >= 0 ? (
+                  <TrendingUp size="$4" color="#00C076" />
+                ) : (
+                  <TrendingDown size="$4" color="#FF6838" />
+                )}
+                <Text color="#D4AF37" fontWeight="600" mt="$2">
+                  Trading Chart
+                </Text>
+              </YStack>
+
+              <XStack justify="space-between">
+                <YStack>
+                  <Text fontSize={12} color="#888">
+                    Current Price
+                  </Text>
+                  <Text fontSize={14} fontWeight="600">
+                    {formatPrice(selectedStock.price)}
+                  </Text>
+                </YStack>
+                <YStack>
+                  <Text fontSize={12} color="#888">
+                    Previous Price
+                  </Text>
+                  <Text fontSize={14} fontWeight="600">
+                    {formatPrice(selectedStock.previous_price || 0)}
+                  </Text>
+                </YStack>
+                <YStack>
+                  <Text fontSize={12} color="#888">
+                    Change
+                  </Text>
+                  <Text
+                    fontSize={14}
+                    fontWeight="600"
+                    color={
+                      (selectedStock.change || 0) >= 0 ? "#00C076" : "#FF6838"
+                    }
+                  >
+                    {selectedStock.change?.toFixed(2) || "0.00"}%
                   </Text>
                 </YStack>
               </XStack>
-              <YStack style={{ alignItems: "flex-end" }}>
-                <Text fontSize={20} fontWeight="700" color="#D4AF37">
-                  {formatPrice(selectedStock.price)}
-                </Text>
-                <XStack gap="$2" style={{ alignItems: "center" }}>
-                  {selectedStock.trend === "up" ? (
-                    <ArrowUpRight size="$1" color="#00C076" />
-                  ) : (
-                    <ArrowDownRight size="$1" color="#FF6838" />
-                  )}
-                  <Text
-                    //@ts-ignore
-                    color={getChangeColor(selectedStock.trend)}
-                    fontSize={14}
-                  >
-                    {selectedStock.change}
-                  </Text>
-                </XStack>
-              </YStack>
-            </XStack>
-
-            {/* Mini Chart Placeholder */}
-            <YStack
-              height={120}
-              bg="#121212"
-              style={{ borderRadius: 8, alignItems: "center" }}
-              borderWidth={1}
-              borderColor="rgba(212, 175, 55, 0.3)"
-              justify="center"
-              mb="$3"
-            >
-              {selectedStock.trend === "up" ? (
-                <TrendingUp size="$4" color="#00C076" />
-              ) : (
-                <TrendingDown size="$4" color="#FF6838" />
-              )}
-              <Text color="#D4AF37" fontWeight="600" mt="$2">
-                Trading Chart
-              </Text>
             </YStack>
-
-            <XStack justify="space-between">
-              <YStack>
-                <Text fontSize={12} color="#888">
-                  Market Cap
-                </Text>
-                <Text fontSize={14} fontWeight="600">
-                  {selectedStock.marketCap}
-                </Text>
-              </YStack>
-              <YStack>
-                <Text fontSize={12} color="#888">
-                  Volume
-                </Text>
-                <Text fontSize={14} fontWeight="600">
-                  {selectedStock.volume}
-                </Text>
-              </YStack>
-              <YStack>
-                <Text fontSize={12} color="#888">
-                  Day Change
-                </Text>
-                <Text
-                  fontSize={14}
-                  fontWeight="600"
-                  //@ts-ignore
-                  color={getChangeColor(selectedStock.trend)}
-                >
-                  ₦{selectedStock.changeValue}
-                </Text>
-              </YStack>
-            </XStack>
-          </YStack>
+          ) : null}
 
           {/* Order Type Selector */}
           <XStack
@@ -418,7 +402,9 @@ export default function Trade() {
                 <Input
                   value={limitPrice}
                   onChangeText={setLimitPrice}
-                  placeholder={`Current: ${formatPrice(selectedStock.price)}`}
+                  placeholder={`Current: ${
+                    selectedStock ? formatPrice(selectedStock.price) : "0"
+                  }`}
                   keyboardType="numeric"
                   bg="#121212"
                   borderWidth={1}
@@ -481,6 +467,7 @@ export default function Trade() {
               style={{ borderRadius: 8 }}
               disabled={
                 isTransacting ||
+                !selectedStock ||
                 (activeTab === "buy" && totalAmount > balance) ||
                 quantityNum <= 0
               }
@@ -492,7 +479,7 @@ export default function Trade() {
               {isTransacting
                 ? "Processing Transaction..."
                 : `${activeTab === "buy" ? "Buy" : "Sell"} ${
-                    selectedStock.symbol
+                    selectedStock?.ticker || ""
                   } Shares`}
             </Button>
 

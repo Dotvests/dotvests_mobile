@@ -7,9 +7,10 @@ import {
   Image,
   ScrollView,
   Card,
+  Spinner,
 } from "tamagui";
 import { useRouter } from "expo-router";
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useTheme } from "tamagui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
@@ -23,7 +24,7 @@ import {
   Activity,
   Filter,
 } from "@tamagui/lucide-icons";
-import { mockStocks } from "commons/mockStocks";
+import { useStocks, useWatchlist, useAddToWatchlist, useRemoveFromWatchlist } from "../hooks/useStocks";
 
 export default function Markets() {
   const router = useRouter();
@@ -35,29 +36,32 @@ export default function Markets() {
   const [activeTab, setActiveTab] = useState("Stocks");
   const [activeFilter, setActiveFilter] = useState("All");
   const [searchQuery, setSearchQuery] = useState("");
-  const [watchlist, setWatchlist] = useState(new Set([0, 2, 4])); // Mock watchlist
 
+  // Fetch data from API
+  const { data: stocksData, isLoading: stocksLoading } = useStocks();
+  const { data: watchlistData } = useWatchlist();
+  const addToWatchlistMutation = useAddToWatchlist();
+  const removeFromWatchlistMutation = useRemoveFromWatchlist();
 
+  const stocks = stocksData?.stocks || [];
+  const watchlistIds = useMemo(() => new Set(watchlistData?.watchlist?.map((w: any) => w.id) || []), [watchlistData]);
+
+  // Market stats would come from a market overview API endpoint
+  // For now, displaying stock count as placeholder
   const marketStats = [
-    { label: "NGX ASI", value: "104,562.30", change: "+1.23%", trend: "up" },
-    { label: "Market Cap", value: "₦56.8T", change: "+0.89%", trend: "up" },
-    { label: "Volume", value: "2.4B", change: "-2.45%", trend: "down" },
-    { label: "Deals", value: "8,347", change: "+5.67%", trend: "up" },
+    { label: "Total Stocks", value: stocks.length.toString(), change: "", trend: "up" },
+    { label: "Watchlist", value: watchlistIds.size.toString(), change: "", trend: "up" },
   ];
 
   const getFilteredStocks = () => {
-    let result = mockStocks.filter(
+    let result = stocks.filter(
       (stock) =>
         stock.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        stock.symbol.toLowerCase().includes(searchQuery.toLowerCase())
+        stock.ticker.toLowerCase().includes(searchQuery.toLowerCase())
     );
 
-    if (activeFilter === "Top Gainers") {
-      result = result.filter((stock) => stock.trend === "up");
-    } else if (activeFilter === "Top Losers") {
-      result = result.filter((stock) => stock.trend === "down");
-    } else if (activeFilter === "Watchlist") {
-      result = result.filter((_, i) => watchlist.has(i));
+    if (activeFilter === "Watchlist") {
+      result = result.filter((stock) => watchlistIds.has(stock.id));
     }
 
     return result;
@@ -65,15 +69,12 @@ export default function Markets() {
 
   const filteredStocks = getFilteredStocks();
 
-
-  const toggleWatchlist = (index: number) => {
-    const newWatchlist = new Set(watchlist);
-    if (newWatchlist.has(index)) {
-      newWatchlist.delete(index);
+  const toggleWatchlist = (stockId: number) => {
+    if (watchlistIds.has(stockId)) {
+      removeFromWatchlistMutation.mutate(stockId);
     } else {
-      newWatchlist.add(index);
+      addToWatchlistMutation.mutate(stockId);
     }
-    setWatchlist(newWatchlist);
   };
 
   return (
@@ -336,101 +337,123 @@ export default function Markets() {
               </Text>
             </XStack>
 
-            {/* Table Rows */}
-            {filteredStocks.map((stock, i) => (
-              <XStack
-                key={stock.symbol}
-                p="$4"
-                borderBottomWidth={i === filteredStocks.length - 1 ? 0 : 1}
-                borderColor="rgba(255, 255, 255, 0.05)"
-                pressStyle={{
-                  bg: "rgba(212, 175, 55, 0.05)",
-                  scale: 0.995,
-                }}
-                // onPress={() => router.push(`/stock/${stock.symbol}`)}
-              >
-                {/* Stock Info */}
-                <XStack flex={1} gap="$3" items="center">
-                  <Image
-                    source={stock.logo}
-                    width={36}
-                    height={36}
-                    style={{
-                      borderRadius: 8,
-                      maxWidth: 36,
-                      maxHeight: 36,
-                    }}
-                  />
-                  <YStack gap="$1">
-                    <Text fontWeight="700" color="#FFF" fontSize={14}>
-                      {stock.symbol}
-                    </Text>
-                    <Text fontSize={12} color="#FFF" opacity={0.7}>
-                      {stock.name}
-                    </Text>
-                  </YStack>
-                </XStack>
+            {/* Loading State */}
+            {stocksLoading ? (
+              <YStack p="$4" justify="center" items="center" minHeight={200}>
+                <Spinner color="#D4AF37" />
+                <Text color="#D4AF37" mt="$2" fontSize={12}>
+                  Loading stocks...
+                </Text>
+              </YStack>
+            ) : filteredStocks.length === 0 ? (
+              <YStack p="$4" justify="center" items="center" minHeight={200}>
+                <Text color="rgba(255, 255, 255, 0.5)">
+                  No stocks found
+                </Text>
+              </YStack>
+            ) : (
+              /* Table Rows */
+              filteredStocks.map((stock, i) => {
+                const priceChange = stock.price - stock.previous_price;
+                const percentChange = ((priceChange / stock.previous_price) * 100).toFixed(2);
+                const trend = priceChange >= 0 ? "up" : "down";
+                const isInWatchlist = watchlistIds.has(stock.id);
 
-                {/* Price */}
-                <YStack flex={1} items="flex-end" gap="$1">
-                  <Text fontWeight="700" color="#FFF" fontSize={16}>
-                    ₦
-                    {stock.price.toLocaleString(undefined, {
-                      minimumFractionDigits: 2,
-                    })}
-                  </Text>
-                  <Text fontSize={11} color="#FFF" opacity={0.6}>
-                    {stock.marketCap}
-                  </Text>
-                </YStack>
-
-                {/* Change */}
-                <YStack flex={1} items="flex-end" gap="$1">
-                  <XStack gap="$1" items="center">
-                    {stock.trend === "up" ? (
-                      <TrendingUp size="$0.75" color="#00C076" />
-                    ) : (
-                      <TrendingDown size="$0.75" color="#FF6838" />
-                    )}
-                    <Text
-                      fontSize={14}
-                      fontWeight="700"
-                      color={stock.trend === "up" ? "#00C076" : "#FF6838"}
-                    >
-                      {stock.change}
-                    </Text>
-                  </XStack>
-                  <Text
-                    fontSize={11}
-                    fontWeight="600"
-                    color={stock.trend === "up" ? "#00C076" : "#FF6838"}
-                  >
-                    {stock.changeValue}
-                  </Text>
-                </YStack>
-
-                {/* Watchlist Button */}
-                <YStack flex={0.5} items="center">
-                  <Button
-                    size="$2"
-                    circular
-                    bg="transparent"
-                    borderWidth={0}
+                return (
+                  <XStack
+                    key={stock.id}
+                    p="$4"
+                    borderBottomWidth={i === filteredStocks.length - 1 ? 0 : 1}
+                    borderColor="rgba(255, 255, 255, 0.05)"
                     pressStyle={{
-                      bg: "rgba(212, 175, 55, 0.1)",
-                      scale: 1.1,
+                      bg: "rgba(212, 175, 55, 0.05)",
+                      scale: 0.995,
                     }}
-                    onPress={() => toggleWatchlist(i)}
                   >
-                    <Star
-                      size="$1"
-                      color={watchlist.has(i) ? "#D4AF37" : "#666"}
-                      fill={watchlist.has(i) ? "#D4AF37" : "transparent"}
-                    />
-                  </Button>
-                </YStack>
-              </XStack>
-            ))}
+                    {/* Stock Info */}
+                    <XStack flex={1} gap="$3" items="center">
+                      <YStack
+                        width={36}
+                        height={36}
+                        bg="rgba(212, 175, 55, 0.2)"
+                        justify="center"
+                        items="center"
+                        style={{ borderRadius: 8 }}
+                      >
+                        <Text fontSize={14} fontWeight="700" color="#D4AF37">
+                          {stock.ticker.charAt(0)}
+                        </Text>
+                      </YStack>
+                      <YStack gap="$1">
+                        <Text fontWeight="700" color="#FFF" fontSize={14}>
+                          {stock.ticker}
+                        </Text>
+                        <Text fontSize={12} color="#FFF" opacity={0.7}>
+                          {stock.name}
+                        </Text>
+                      </YStack>
+                    </XStack>
+
+                    {/* Price */}
+                    <YStack flex={1} items="flex-end" gap="$1">
+                      <Text fontWeight="700" color="#FFF" fontSize={16}>
+                        ₦{stock.price.toLocaleString(undefined, { minimumFractionDigits: 2 })}
+                      </Text>
+                      <Text fontSize={11} color="#FFF" opacity={0.6}>
+                        {stock.sector || 'Stock'}
+                      </Text>
+                    </YStack>
+
+                    {/* Change */}
+                    <YStack flex={1} items="flex-end" gap="$1">
+                      <XStack gap="$1" items="center">
+                        {trend === "up" ? (
+                          <TrendingUp size="$0.75" color="#00C076" />
+                        ) : (
+                          <TrendingDown size="$0.75" color="#FF6838" />
+                        )}
+                        <Text
+                          fontSize={14}
+                          fontWeight="700"
+                          color={trend === "up" ? "#00C076" : "#FF6838"}
+                        >
+                          {trend === "up" ? "+" : ""}{percentChange}%
+                        </Text>
+                      </XStack>
+                      <Text
+                        fontSize={11}
+                        fontWeight="600"
+                        color={trend === "up" ? "#00C076" : "#FF6838"}
+                      >
+                        {trend === "up" ? "+" : ""}₦{priceChange.toFixed(2)}
+                      </Text>
+                    </YStack>
+
+                    {/* Watchlist Button */}
+                    <YStack flex={0.5} items="center">
+                      <Button
+                        size="$2"
+                        circular
+                        bg="transparent"
+                        borderWidth={0}
+                        disabled={addToWatchlistMutation.isPending || removeFromWatchlistMutation.isPending}
+                        pressStyle={{
+                          bg: "rgba(212, 175, 55, 0.1)",
+                          scale: 1.1,
+                        }}
+                        onPress={() => toggleWatchlist(stock.id)}
+                      >
+                        <Star
+                          size="$1"
+                          color={isInWatchlist ? "#D4AF37" : "#666"}
+                          fill={isInWatchlist ? "#D4AF37" : "transparent"}
+                        />
+                      </Button>
+                    </YStack>
+                  </XStack>
+                );
+              })
+            )}
           </Card>
 
           {/* Quick Actions */}

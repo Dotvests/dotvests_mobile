@@ -290,10 +290,10 @@ export default function Home() {
                 flex={1}
                 onPress={() => {
                   if (label === "Deposit" || label === "Withdraw" || label === "Transfer") {
-                    router.navigate("assets" as any);
+                    router.push("/(tabs)/assets");
                   }
                   else if (label === "Trade") {
-                    router.navigate("trade" as any);
+                    router.push("/(tabs)/trade");
                   }
                 }}
                 pressStyle={{ opacity: 0.8 }}
@@ -334,7 +334,7 @@ export default function Home() {
               chromeless
               color="#D4AF37"
               fontWeight="600"
-              onPress={() => router.navigate("markets" as any)}
+              onPress={() => router.push("/(tabs)/markets")}
             >
               View All →
             </Button>

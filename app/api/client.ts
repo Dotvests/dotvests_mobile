@@ -1,9 +1,13 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
 
 // Get API URL from environment or use default
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
+const getAPIBaseURL = () => {
+  const url = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
+  console.log('🔗 API Base URL:', url, 'from env:', process.env.EXPO_PUBLIC_API_URL);
+  return url;
+};
 
-console.log('🔗 API Base URL:', API_BASE_URL);
+const API_BASE_URL = getAPIBaseURL();
 
 class APIClient {
   private client: AxiosInstance;

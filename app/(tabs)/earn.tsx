@@ -6,6 +6,8 @@ import {
   Image,
   ScrollView,
   Circle,
+  Card,
+  Spinner,
 } from "tamagui";
 import { useTheme } from "tamagui";
 import {
@@ -16,16 +18,16 @@ import {
   Plus,
   ArrowUpRight,
   ArrowDownLeft,
+  Zap,
 } from "@tamagui/lucide-icons";
 import { useRouter } from "expo-router";
 import { useState, useMemo } from "react";
 import {
-  mockPortfolio,
-  mockStocks,
-  getStockBySymbol,
   formatPrice,
-  getChangeColor,
 } from "commons/mockStocks";
+import { useTrendingStocks } from "../hooks/useStocks";
+import { usePortfolioPerformance, usePortfolio } from "../hooks/usePortfolio";
+import { useWallet } from "../hooks/useWallet";
 
 export default function Assets() {
   console.log("🎯 [EARN] Screen mounted/rendered");
@@ -33,137 +35,105 @@ export default function Assets() {
   const router = useRouter();
   const [balanceVisible, setBalanceVisible] = useState(true);
 
+  // Fetch real data from API
+  const { data: trendingData, isLoading: trendingLoading } = useTrendingStocks();
+  const { data: portfolioData, isLoading: portfolioLoading } = usePortfolio();
+  const { data: performanceData, isLoading: performanceLoading } = usePortfolioPerformance();
+  const { data: walletData } = useWallet();
+
   const formatCurrency = (amount) => {
     return balanceVisible ? amount : "****";
   };
 
-  // Calculate portfolio data from mock data
-  const portfolioData = useMemo(() => {
-    const totalInvested = mockPortfolio.reduce(
-      (sum, holding) => sum + holding.totalInvested,
-      0
-    );
-    const totalCurrentValue = mockPortfolio.reduce(
-      (sum, holding) => sum + holding.currentValue,
-      0
-    );
-    const totalProfitLoss = mockPortfolio.reduce(
-      (sum, holding) => sum + holding.profitLoss,
-      0
-    );
-    const totalProfitLossPercent = (totalProfitLoss / totalInvested) * 100;
+  // Get portfolio data from API
+  const portfolio = useMemo(() => {
+    const perf = performanceData?.performance || {
+      wallet_balance: 0,
+      portfolio_value: 0,
+      total_assets: 0,
+      total_trades: 0,
+      total_invested: 0,
+      total_from_sales: 0,
+    };
 
-    // Mock available cash
-    const availableCash = 82450.25;
-    const cashChange = 2300;
-    const cashChangePercent = (cashChange / availableCash) * 100;
+    const totalProfitLoss = perf.total_invested > 0
+      ? perf.portfolio_value - perf.total_invested
+      : 0;
+    const totalProfitLossPercent = perf.total_invested > 0
+      ? (totalProfitLoss / perf.total_invested) * 100
+      : 0;
 
     return {
-      totalPortfolio: totalCurrentValue + availableCash,
-      totalCurrentValue,
-      totalInvested,
+      totalPortfolio: perf.total_assets,
+      totalCurrentValue: perf.portfolio_value,
+      totalInvested: perf.total_invested,
       totalProfitLoss,
       totalProfitLossPercent,
-      availableCash,
-      cashChange,
-      cashChangePercent,
+      availableCash: perf.wallet_balance,
+      cashChange: 0,
+      cashChangePercent: 0,
     };
-  }, [mockPortfolio]);
+  }, [performanceData]);
 
   const portfolioStats = [
     {
       title: "Total Portfolio",
-      value: formatPrice(portfolioData.totalPortfolio),
-      change: `${portfolioData.totalProfitLoss >= 0 ? "+" : ""}${formatPrice(
-        portfolioData.totalProfitLoss
+      value: formatPrice(portfolio.totalPortfolio),
+      change: `${portfolio.totalProfitLoss >= 0 ? "+" : ""}${formatPrice(
+        portfolio.totalProfitLoss
       )}`,
       changePercent: `${
-        portfolioData.totalProfitLossPercent >= 0 ? "+" : ""
-      }${portfolioData.totalProfitLossPercent.toFixed(2)}%`,
-      isPositive: portfolioData.totalProfitLoss >= 0,
+        portfolio.totalProfitLossPercent >= 0 ? "+" : ""
+      }${portfolio.totalProfitLossPercent.toFixed(2)}%`,
+      isPositive: portfolio.totalProfitLoss >= 0,
       subtitle: "All time",
     },
     {
       title: "Available Cash",
-      value: formatPrice(portfolioData.availableCash),
-      change: `+${formatPrice(portfolioData.cashChange)}`,
-      changePercent: `+${portfolioData.cashChangePercent.toFixed(2)}%`,
-      isPositive: true,
+      value: formatPrice(portfolio.availableCash),
+      change: `${portfolio.cashChange >= 0 ? "+" : ""}${formatPrice(portfolio.cashChange)}`,
+      changePercent: `${portfolio.cashChangePercent >= 0 ? "+" : ""}${portfolio.cashChangePercent.toFixed(2)}%`,
+      isPositive: portfolio.cashChange >= 0,
       subtitle: "Today",
     },
   ];
 
-  // Transform portfolio holdings to match UI format
+  // Transform portfolio holdings from API
   const holdings = useMemo(() => {
-    return mockPortfolio
-      .map((portfolioItem) => {
-        const stock = getStockBySymbol(portfolioItem.stockSymbol);
-        if (!stock) return null;
+    const apiHoldings = portfolioData?.holdings || [];
+    const totalValue = portfolio.totalCurrentValue || 1;
 
-        const allocation =
-          (portfolioItem.currentValue / portfolioData.totalCurrentValue) * 100;
+    return apiHoldings.map((holding) => {
+      const allocation = totalValue > 0
+        ? (holding.current_value / totalValue) * 100
+        : 0;
 
-        // Define colors and icons for different sectors/stocks
-        const getStockDisplay = (symbol: string) => {
-          switch (symbol) {
-            case "DTV":
-              return {
-                icon: "💎",
-                color: "#00C076",
-                bg: "rgba(0, 192, 118, 0.1)",
-              };
-            case "TEL":
-              return {
-                icon: "📡",
-                color: "#3B82F6",
-                bg: "rgba(59, 130, 246, 0.1)",
-              };
-            case "ORB":
-              return {
-                icon: "🏦",
-                color: "#8B5CF6",
-                bg: "rgba(139, 92, 246, 0.1)",
-              };
-            case "CEM":
-              return {
-                icon: "🏗️",
-                color: "#F59E0B",
-                bg: "rgba(245, 158, 11, 0.1)",
-              };
-            default:
-              return {
-                icon: "📈",
-                color: "#00C076",
-                bg: "rgba(0, 192, 118, 0.1)",
-              };
-          }
+      // Assign icon based on ticker
+      const getIcon = (ticker: string) => {
+        const icons: { [key: string]: string } = {
+          DTV: "💎", TEL: "📡", ORB: "🏦", CEM: "🏗️",
         };
+        return icons[ticker] || "📈";
+      };
 
-        const display = getStockDisplay(stock.symbol);
-
-        return {
-          name: stock.name,
-          symbol: stock.symbol,
-          value: formatPrice(portfolioItem.currentValue),
-          originalValue: formatPrice(portfolioItem.totalInvested),
-          change: `${
-            portfolioItem.profitLossPercent >= 0 ? "+" : ""
-          }${portfolioItem.profitLossPercent.toFixed(2)}%`,
-          changeAmount: `${
-            portfolioItem.profitLoss >= 0 ? "+" : ""
-          }${formatPrice(Math.abs(portfolioItem.profitLoss))}`,
-          isPositive: portfolioItem.profitLoss >= 0,
-          icon: display.icon,
-          color: portfolioItem.profitLoss >= 0 ? display.color : "#FF6838",
-          bg: display.bg,
-          allocation: allocation,
-          quantity: portfolioItem.quantity,
-          averagePrice: formatPrice(portfolioItem.averagePrice),
-          sector: stock.sector || "Investment",
-        };
-      })
-      .filter(Boolean);
-  }, [mockPortfolio, portfolioData.totalCurrentValue]);
+      return {
+        name: holding.stock_name,
+        symbol: holding.ticker,
+        value: formatPrice(holding.current_value),
+        originalValue: formatPrice(holding.total_invested),
+        change: `${holding.profit_loss_percent >= 0 ? "+" : ""}${holding.profit_loss_percent.toFixed(2)}%`,
+        changeAmount: `${holding.profit_loss >= 0 ? "+" : ""}${formatPrice(Math.abs(holding.profit_loss))}`,
+        isPositive: holding.profit_loss >= 0,
+        icon: getIcon(holding.ticker),
+        color: holding.profit_loss >= 0 ? "#00C076" : "#FF6838",
+        bg: "rgba(0, 192, 118, 0.1)",
+        allocation: allocation,
+        quantity: holding.quantity,
+        averagePrice: formatPrice(holding.average_cost),
+        sector: "Investment",
+      };
+    });
+  }, [portfolioData, portfolio.totalCurrentValue]);
 
   return (
     <YStack flex={1} bg={theme.background}>
@@ -470,8 +440,179 @@ export default function Assets() {
           </YStack>
         </YStack>
 
+        {/* Trending Investments */}
+        <YStack px="$4" mt="$6" mb="$6">
+          <XStack
+            justify="space-between"
+            style={{ alignItems: "center" }}
+            mb="$4"
+          >
+            <XStack items="center" gap="$2">
+              <Text fontSize={22} fontWeight="700" color="#D4AF37">
+                Trending Investments
+              </Text>
+              <Zap size="$1" color="#D4AF37" />
+            </XStack>
+          </XStack>
+
+          {trendingLoading ? (
+            <YStack p="$4" justify="center" items="center" minHeight={200}>
+              <Spinner color="#D4AF37" />
+              <Text color="#D4AF37" mt="$2" fontSize={12}>
+                Loading opportunities...
+              </Text>
+            </YStack>
+          ) : trendingData?.trending && trendingData.trending.length > 0 ? (
+            <YStack gap="$3">
+              {trendingData.trending.map((investment, index) => {
+                const getRiskColor = (risk: string) => {
+                  switch (risk?.toLowerCase()) {
+                    case "low":
+                      return "#00C076";
+                    case "medium":
+                      return "#F59E0B";
+                    case "high":
+                      return "#FF6838";
+                    default:
+                      return "#D4AF37";
+                  }
+                };
+
+                const riskColor = getRiskColor(investment.risk_level);
+
+                return (
+                  <Card
+                    key={investment.id}
+                    bg="linear-gradient(135deg, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.2))"
+                    borderColor="rgba(212, 175, 55, 0.2)"
+                    borderWidth={1}
+                    p="$4"
+                    style={{ borderRadius: 16 }}
+                  >
+                    <YStack gap="$3">
+                      <XStack justify="space-between" items="flex-start">
+                        <YStack flex={1}>
+                          <Text fontSize={16} fontWeight="700" color="#FFF" mb="$1">
+                            {investment.name}
+                          </Text>
+                          <Text fontSize={13} color="#FFF" opacity={0.7}>
+                            {investment.description}
+                          </Text>
+                        </YStack>
+                        <YStack
+                          width={48}
+                          height={48}
+                          justify="center"
+                          items="center"
+                          bg="rgba(212, 175, 55, 0.1)"
+                          style={{ borderRadius: 12 }}
+                        >
+                          <Text fontSize={20}>{investment.icon}</Text>
+                        </YStack>
+                      </XStack>
+
+                      <XStack gap="$4" items="center">
+                        <YStack gap="$1" flex={1}>
+                          <Text fontSize={12} color="#FFF" opacity={0.6}>
+                            Expected APY
+                          </Text>
+                          <XStack items="center" gap="$1">
+                            <TrendingUp size="$0.75" color="#00C076" />
+                            <Text fontSize={16} fontWeight="700" color="#00C076">
+                              {investment.expected_apy.toFixed(1)}%
+                            </Text>
+                          </XStack>
+                        </YStack>
+
+                        <YStack gap="$1" flex={1}>
+                          <Text fontSize={12} color="#FFF" opacity={0.6}>
+                            Risk Level
+                          </Text>
+                          <YStack
+                            px="$2"
+                            py="$1"
+                            bg={`${riskColor}20`}
+                            style={{ borderRadius: 6, alignSelf: "flex-start" }}
+                            borderWidth={1}
+                            borderColor={`${riskColor}40`}
+                          >
+                            <Text
+                              fontSize={12}
+                              fontWeight="600"
+                              color={riskColor}
+                              textTransform="capitalize"
+                            >
+                              {investment.risk_level}
+                            </Text>
+                          </YStack>
+                        </YStack>
+
+                        <YStack gap="$1" flex={1}>
+                          <Text fontSize={12} color="#FFF" opacity={0.6}>
+                            Current Price
+                          </Text>
+                          <Text fontSize={14} fontWeight="700" color="#FFF">
+                            ₦{investment.current_price.toFixed(2)}
+                          </Text>
+                        </YStack>
+                      </XStack>
+
+                      <YStack
+                        p="$2"
+                        bg="rgba(212, 175, 55, 0.05)"
+                        style={{ borderRadius: 8 }}
+                        borderWidth={1}
+                        borderColor="rgba(212, 175, 55, 0.1)"
+                      >
+                        <XStack justify="space-between" items="center">
+                          <Text fontSize={12} color="#FFF" opacity={0.7}>
+                            Min. Investment
+                          </Text>
+                          <Text fontSize={13} fontWeight="600" color="#D4AF37">
+                            ₦{investment.min_investment.toLocaleString()}
+                          </Text>
+                        </XStack>
+                      </YStack>
+
+                      <Button
+                        bg="#D4AF37"
+                        color="#000"
+                        fontWeight="700"
+                        height="$4"
+                        pressStyle={{ bg: "#FFD700" }}
+                        style={{ borderRadius: 12 }}
+                        onPress={() => router.push("/(tabs)/trade")}
+                      >
+                        <Zap size="$1" />
+                        Invest Now
+                      </Button>
+                    </YStack>
+                  </Card>
+                );
+              })}
+            </YStack>
+          ) : (
+            <Card
+              bg="rgba(212, 175, 55, 0.05)"
+              borderColor="rgba(212, 175, 55, 0.2)"
+              borderWidth={1}
+              p="$4"
+              style={{ borderRadius: 16 }}
+            >
+              <YStack items="center" justify="center" gap="$2" py="$4">
+                <Text fontSize={16} color="#D4AF37" fontWeight="600">
+                  No trending investments available
+                </Text>
+                <Text fontSize={12} color="#FFF" opacity={0.6}>
+                  Check back later for new opportunities
+                </Text>
+              </YStack>
+            </Card>
+          )}
+        </YStack>
+
         {/* Action Buttons */}
-        <YStack px="$4" mt="$6">
+        <YStack px="$4" mt="$6" mb="$6">
           <Text fontSize={18} fontWeight="600" color="#D4AF37" mb="$4">
             Quick Actions
           </Text>
@@ -491,7 +632,7 @@ export default function Assets() {
               shadowOpacity={0.3}
               shadowRadius={8}
               elevation={4}
-              // onPress={() => router.push("/deposit")}
+              onPress={() => router.push("/(tabs)/assets")}
             >
               <ArrowDownLeft size="$1.5" />
               Deposit
@@ -508,7 +649,7 @@ export default function Assets() {
               //@ts-ignore
               borderRadius={16}
               pressStyle={{ bg: "rgba(212, 175, 55, 0.2)" }}
-              // onPress={() => router.push("/withdraw")}
+              onPress={() => router.push("/(tabs)/assets")}
             >
               <ArrowUpRight size="$1.5" />
               Withdraw
@@ -526,10 +667,10 @@ export default function Assets() {
             borderRadius={16}
             mt="$3"
             pressStyle={{ bg: "rgba(0, 192, 118, 0.2)" }}
-            // onPress={() => router.push("/browse-assets")}
+            onPress={() => router.push("/(tabs)/markets")}
           >
             <Plus size="$1.5" />
-            Explore New Assets
+            Explore Markets
           </Button>
         </YStack>
       </ScrollView>

@@ -1,12 +1,9 @@
-import { YStack, Text, ScrollView, XStack, Button } from "tamagui";
+import { YStack, Text, ScrollView, XStack, Button, Input, Sheet, Spinner } from "tamagui";
 import { useTheme } from "tamagui";
 import { useRouter } from "expo-router";
 import { useBalance } from "app/context/balance-context";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import {
-  mockPortfolio,
-  mockStocks,
-  getStockBySymbol,
   formatPrice,
 } from "commons/mockStocks";
 import {
@@ -15,7 +12,10 @@ import {
   Eye,
   Plus,
   ArrowUpRight,
+  X,
 } from "@tamagui/lucide-icons";
+import { useDeposit, useWithdraw, useWallet } from "../hooks/useWallet";
+import { usePortfolio } from "../hooks/usePortfolio";
 
 export default function Overview() {
   console.log("💳 [ASSETS] Screen mounted/rendered");
@@ -23,83 +23,123 @@ export default function Overview() {
   const router = useRouter();
   const { balance } = useBalance();
 
-  // Calculate portfolio data from mock data
-  const portfolioData = useMemo(() => {
-    const totalInvested = mockPortfolio.reduce(
-      (sum, holding) => sum + holding.totalInvested,
-      0
-    );
-    const totalCurrentValue = mockPortfolio.reduce(
-      (sum, holding) => sum + holding.currentValue,
-      0
-    );
-    const totalProfitLoss = mockPortfolio.reduce(
-      (sum, holding) => sum + holding.profitLoss,
-      0
-    );
-    const totalProfitLossPercent = (totalProfitLoss / totalInvested) * 100;
+  // Deposit/Withdraw state
+  const [showDepositModal, setShowDepositModal] = useState(false);
+  const [showWithdrawModal, setShowWithdrawModal] = useState(false);
+  const [depositAmount, setDepositAmount] = useState("");
+  const [paymentMethod, setPaymentMethod] = useState<"bank_transfer" | "card" | "ussd">("bank_transfer");
+  const [withdrawAmount, setWithdrawAmount] = useState("");
+  const [withdrawAccount, setWithdrawAccount] = useState("");
+  const [withdrawName, setWithdrawName] = useState("");
+  const [withdrawDestination, setWithdrawDestination] = useState<"bank_account" | "card">("bank_account");
 
-    // Available cash
-    const availableCash = balance;
-    const totalPortfolioValue = totalCurrentValue + availableCash;
+  // Fetch real data from API
+  const { data: portfolioData, isLoading: portfolioLoading } = usePortfolio();
+  const { data: walletData, isLoading: walletLoading } = useWallet();
+
+  const depositMutation = useDeposit();
+  const withdrawMutation = useWithdraw();
+
+  // Calculate portfolio values from real API data
+  const portfolio = portfolioData?.summary || {
+    total_current_value: 0,
+    total_invested: 0,
+    total_profit_loss: 0,
+    total_profit_loss_percent: "0",
+    number_of_holdings: 0,
+  };
+
+  const holdings = portfolioData?.holdings || [];
+  const walletBalance = walletData?.wallet?.balance || balance;
+
+  const portfolioCalculations = useMemo(() => {
+    const totalPortfolioValue = portfolio.total_current_value + walletBalance;
+    const stocksAllocation = totalPortfolioValue > 0
+      ? (portfolio.total_current_value / totalPortfolioValue) * 100
+      : 0;
+    const cashAllocation = totalPortfolioValue > 0
+      ? (walletBalance / totalPortfolioValue) * 100
+      : 0;
 
     return {
       totalPortfolioValue,
-      totalCurrentValue,
-      totalInvested,
-      totalProfitLoss,
-      totalProfitLossPercent,
-      availableCash,
-      stocksAllocation: (totalCurrentValue / totalPortfolioValue) * 100,
-      cashAllocation: (availableCash / totalPortfolioValue) * 100,
+      totalCurrentValue: portfolio.total_current_value,
+      totalInvested: portfolio.total_invested,
+      totalProfitLoss: portfolio.total_profit_loss,
+      totalProfitLossPercent: parseFloat(portfolio.total_profit_loss_percent),
+      availableCash: walletBalance,
+      stocksAllocation,
+      cashAllocation,
     };
-  }, [mockPortfolio, balance]);
+  }, [portfolio, walletBalance]);
+
+  const handleDeposit = async () => {
+    if (!depositAmount) return;
+    const amount = parseFloat(depositAmount);
+    if (isNaN(amount) || amount <= 0) return;
+
+    depositMutation.mutate(
+      { amount, payment_method: paymentMethod },
+      {
+        onSuccess: () => {
+          setDepositAmount("");
+          setShowDepositModal(false);
+        },
+        onError: () => {
+          alert("Deposit failed. Please try again.");
+        },
+      }
+    );
+  };
+
+  const handleWithdraw = async () => {
+    if (!withdrawAmount || !withdrawAccount || !withdrawName) return;
+    const amount = parseFloat(withdrawAmount);
+    if (isNaN(amount) || amount <= 0 || amount > balance) return;
+
+    withdrawMutation.mutate(
+      {
+        amount,
+        destination: withdrawDestination,
+        account_number: withdrawAccount,
+        account_name: withdrawName,
+      },
+      {
+        onSuccess: () => {
+          setWithdrawAmount("");
+          setWithdrawAccount("");
+          setWithdrawName("");
+          setShowWithdrawModal(false);
+        },
+        onError: () => {
+          alert("Withdrawal failed. Please try again.");
+        },
+      }
+    );
+  };
+
 
   // Asset categories with real data
   const assetCategories = [
     {
       icon: "📈",
       name: "Active Stocks",
-      amount: portfolioData.totalCurrentValue,
+      amount: portfolioCalculations.totalCurrentValue,
       color: "#00C076",
-      allocation: portfolioData.stocksAllocation,
-      count: mockPortfolio.length,
-      change: portfolioData.totalProfitLoss,
-      changePercent: portfolioData.totalProfitLossPercent,
-      // onPress: () => router.push("/portfolio-details"),
+      allocation: portfolioCalculations.stocksAllocation,
+      count: holdings.length,
+      change: portfolioCalculations.totalProfitLoss,
+      changePercent: portfolioCalculations.totalProfitLossPercent,
     },
     {
       icon: "💰",
       name: "Available Cash",
-      amount: portfolioData.availableCash,
+      amount: portfolioCalculations.availableCash,
       color: "#D4AF37",
-      allocation: portfolioData.cashAllocation,
+      allocation: portfolioCalculations.cashAllocation,
       count: 1,
-      change: 2300, // Mock daily change
-      changePercent: 2.87,
-      // onPress: () => router.push("/wallet"),
-    },
-    {
-      icon: "📊",
-      name: "Watchlist",
-      amount: 0,
-      color: "#8B5CF6",
-      allocation: 0,
-      count: mockStocks.length - mockPortfolio.length,
       change: 0,
       changePercent: 0,
-      // onPress: () => router.push("/watchlist"),
-    },
-    {
-      icon: "🎯",
-      name: "Savings Goals",
-      amount: 150000,
-      color: "#3B82F6",
-      allocation: (150000 / (portfolioData.totalPortfolioValue + 150000)) * 100,
-      count: 2,
-      change: 5000,
-      changePercent: 3.45,
-      // onPress: () => router.push("/savings"),
     },
   ];
 
@@ -108,25 +148,25 @@ export default function Overview() {
       title: "Buy Stocks",
       icon: "🛒",
       color: "#00C076",
-      onPress: () => router.push("/trade"),
+      onPress: () => router.push("/(tabs)/trade"),
     },
     {
       title: "Sell Holdings",
       icon: "💸",
       color: "#FF6838",
-      onPress: () => router.push("/trade"),
+      onPress: () => router.push("/(tabs)/trade"),
     },
     {
       title: "Add Funds",
       icon: "💳",
       color: "#D4AF37",
-      // onPress: () => router.push("/"),
+      onPress: () => setShowDepositModal(true),
     },
     {
-      title: "Analytics",
-      icon: "📊",
-      color: "#8B5CF6",
-      // onPress: () => router.push("/analytics"),
+      title: "Withdraw",
+      icon: "🏦",
+      color: "#FF6838",
+      onPress: () => setShowWithdrawModal(true),
     },
   ];
 
@@ -190,47 +230,53 @@ export default function Overview() {
             >
               Total Portfolio Value
             </Text>
-            <Text
-              fontSize={36}
-              fontWeight="800"
-              color="#FFFFFF"
-              mb="$3"
-              letterSpacing={-1}
-            >
-              {formatPrice(portfolioData.totalPortfolioValue)}
-            </Text>
-            <XStack style={{ alignItems: "center" }} justify="space-between">
-              <XStack style={{ alignItems: "center" }} gap="$2">
-                {portfolioData.totalProfitLoss >= 0 ? (
-                  <TrendingUp size="$1.5" color="#00C076" />
-                ) : (
-                  <TrendingDown size="$1.5" color="#FF4444" />
-                )}
+            {portfolioLoading || walletLoading ? (
+              <Spinner color="#D4AF37" />
+            ) : (
+              <>
                 <Text
-                  fontSize={16}
-                  color={
-                    portfolioData.totalProfitLoss >= 0 ? "#00C076" : "#FF4444"
-                  }
-                  fontWeight="600"
+                  fontSize={36}
+                  fontWeight="800"
+                  color="#FFFFFF"
+                  mb="$3"
+                  letterSpacing={-1}
                 >
-                  {portfolioData.totalProfitLoss >= 0 ? "+" : ""}
-                  {formatPrice(portfolioData.totalProfitLoss)}
+                  {formatPrice(portfolioCalculations.totalPortfolioValue)}
                 </Text>
-                <Text
-                  fontSize={14}
-                  color={
-                    portfolioData.totalProfitLoss >= 0 ? "#00C076" : "#FF4444"
-                  }
-                  opacity={0.8}
-                >
-                  ({portfolioData.totalProfitLossPercent >= 0 ? "+" : ""}
-                  {portfolioData.totalProfitLossPercent.toFixed(2)}%)
-                </Text>
-              </XStack>
-              <Text fontSize={12} opacity={0.6}>
-                All time
-              </Text>
-            </XStack>
+                <XStack style={{ alignItems: "center" }} justify="space-between">
+                  <XStack style={{ alignItems: "center" }} gap="$2">
+                    {portfolioCalculations.totalProfitLoss >= 0 ? (
+                      <TrendingUp size="$1.5" color="#00C076" />
+                    ) : (
+                      <TrendingDown size="$1.5" color="#FF4444" />
+                    )}
+                    <Text
+                      fontSize={16}
+                      color={
+                        portfolioCalculations.totalProfitLoss >= 0 ? "#00C076" : "#FF4444"
+                      }
+                      fontWeight="600"
+                    >
+                      {portfolioCalculations.totalProfitLoss >= 0 ? "+" : ""}
+                      {formatPrice(portfolioCalculations.totalProfitLoss)}
+                    </Text>
+                    <Text
+                      fontSize={14}
+                      color={
+                        portfolioCalculations.totalProfitLoss >= 0 ? "#00C076" : "#FF4444"
+                      }
+                      opacity={0.8}
+                    >
+                      ({portfolioCalculations.totalProfitLossPercent >= 0 ? "+" : ""}
+                      {portfolioCalculations.totalProfitLossPercent.toFixed(2)}%)
+                    </Text>
+                  </XStack>
+                  <Text fontSize={12} opacity={0.6}>
+                    All time
+                  </Text>
+                </XStack>
+              </>
+            )}
           </YStack>
 
           {/* Quick Actions */}
@@ -365,67 +411,284 @@ export default function Overview() {
             </YStack>
           </YStack>
 
-          {/* Market Summary */}
-          <YStack
-            bg="rgba(212, 175, 55, 0.05)"
-            //@ts-ignore
-            borderRadius={16}
-            p="$4"
-            borderWidth={1}
-            borderColor="rgba(212, 175, 55, 0.2)"
-            mb="$4"
-          >
-            <XStack
-              justify="space-between"
-              style={{ alignItems: "center" }}
-              mb="$3"
+          {/* Holdings Summary */}
+          {holdings.length > 0 && (
+            <YStack
+              bg="rgba(212, 175, 55, 0.05)"
+              //@ts-ignore
+              borderRadius={16}
+              p="$4"
+              borderWidth={1}
+              borderColor="rgba(212, 175, 55, 0.2)"
+              mb="$4"
             >
-              <Text fontSize={18} fontWeight="700" color="#D4AF37">
-                Market Summary
-              </Text>
-              <Button
-                size="$2"
-                bg="transparent"
-                color="#D4AF37"
-                pressStyle={{ bg: "rgba(212, 175, 55, 0.1)" }}
-                onPress={() => router.push("/markets")}
+              <XStack
+                justify="space-between"
+                style={{ alignItems: "center" }}
+                mb="$3"
               >
-                View All
-              </Button>
-            </XStack>
-
-            <YStack gap="$2">
-              {mockStocks.slice(0, 3).map((stock, index) => (
-                <XStack
-                  key={index}
-                  justify="space-between"
-                  style={{ alignItems: "center" }}
+                <Text fontSize={18} fontWeight="700" color="#D4AF37">
+                  Top Holdings
+                </Text>
+                <Button
+                  size="$2"
+                  bg="transparent"
+                  color="#D4AF37"
+                  pressStyle={{ bg: "rgba(212, 175, 55, 0.1)" }}
+                  onPress={() => router.push("/(tabs)/earn")}
                 >
-                  <XStack style={{ alignItems: "center" }} gap="$2">
-                    <Text fontSize={14} fontWeight="600">
-                      {stock.symbol}
-                    </Text>
-                    <Text fontSize={12} opacity={0.6}>
-                      {stock.name}
-                    </Text>
+                  View All
+                </Button>
+              </XStack>
+
+              <YStack gap="$2">
+                {holdings.slice(0, 3).map((holding, index) => (
+                  <XStack
+                    key={holding.id}
+                    justify="space-between"
+                    style={{ alignItems: "center" }}
+                  >
+                    <XStack style={{ alignItems: "center" }} gap="$2">
+                      <Text fontSize={14} fontWeight="600">
+                        {holding.ticker}
+                      </Text>
+                      <Text fontSize={12} opacity={0.6}>
+                        {holding.quantity} shares
+                      </Text>
+                    </XStack>
+                    <XStack style={{ alignItems: "center" }} gap="$2">
+                      <Text fontSize={14} fontWeight="600">
+                        {formatPrice(holding.current_value)}
+                      </Text>
+                      <Text
+                        fontSize={12}
+                        color={holding.profit_loss >= 0 ? "#00C076" : "#FF4444"}
+                      >
+                        {holding.profit_loss >= 0 ? "+" : ""}
+                        {holding.profit_loss_percent.toFixed(1)}%
+                      </Text>
+                    </XStack>
                   </XStack>
-                  <XStack style={{ alignItems: "center" }} gap="$2">
-                    <Text fontSize={14} fontWeight="600">
-                      {formatPrice(stock.price)}
-                    </Text>
-                    <Text
-                      fontSize={12}
-                      color={stock.trend === "up" ? "#00C076" : "#FF4444"}
-                    >
-                      {stock.change}
-                    </Text>
-                  </XStack>
-                </XStack>
-              ))}
+                ))}
+              </YStack>
             </YStack>
-          </YStack>
+          )}
         </YStack>
       </ScrollView>
+
+      {/* Deposit Modal */}
+      <Sheet
+        open={showDepositModal}
+        onOpenChange={setShowDepositModal}
+        snapPoints={[80]}
+        dismissOnSnapToBottom
+      >
+        <Sheet.Overlay />
+        <Sheet.Frame bg={theme.background} gap="$4" padding="$4">
+          <XStack justify="space-between" items="center">
+            <Text fontSize={20} fontWeight="700" color="#D4AF37">
+              Deposit Funds
+            </Text>
+            <Button
+              size="$2"
+              circular
+              chromeless
+              onPress={() => setShowDepositModal(false)}
+            >
+              <X size="$1" color="#FFF" />
+            </Button>
+          </XStack>
+
+          <YStack gap="$3">
+            <YStack>
+              <Text fontSize={14} fontWeight="600" color="#FFF" mb="$2">
+                Amount (₦)
+              </Text>
+              <Input
+                value={depositAmount}
+                onChangeText={setDepositAmount}
+                placeholder="Enter amount"
+                keyboardType="decimal-pad"
+                bg="rgba(0, 0, 0, 0.4)"
+                borderWidth={1}
+                borderColor="rgba(212, 175, 55, 0.3)"
+                color="#FFF"
+                style={{ borderRadius: 12 }}
+                padding="$3"
+              />
+            </YStack>
+
+            <YStack>
+              <Text fontSize={14} fontWeight="600" color="#FFF" mb="$2">
+                Payment Method
+              </Text>
+              <XStack gap="$2">
+                {(["bank_transfer", "card", "ussd"] as const).map((method) => (
+                  <Button
+                    key={method}
+                    flex={1}
+                    bg={paymentMethod === method ? "#D4AF37" : "rgba(212, 175, 55, 0.1)"}
+                    color={paymentMethod === method ? "#000" : "#FFF"}
+                    onPress={() => setPaymentMethod(method)}
+                    pressStyle={{ scale: 0.95 }}
+                  >
+                    <Text fontSize={12} fontWeight="600" textTransform="capitalize">
+                      {method.replace("_", " ")}
+                    </Text>
+                  </Button>
+                ))}
+              </XStack>
+            </YStack>
+
+            <Button
+              bg="#D4AF37"
+              color="#000"
+              fontWeight="700"
+              disabled={!depositAmount || depositMutation.isPending}
+              onPress={handleDeposit}
+              style={{ borderRadius: 12 }}
+              height="$5"
+            >
+              {depositMutation.isPending ? (
+                <Spinner color="#000" />
+              ) : (
+                "Confirm Deposit"
+              )}
+            </Button>
+            {depositMutation.isError && (
+              <Text color="#FF6838" fontSize={12}>
+                {depositMutation.error?.message || "Deposit failed"}
+              </Text>
+            )}
+          </YStack>
+        </Sheet.Frame>
+      </Sheet>
+
+      {/* Withdraw Modal */}
+      <Sheet
+        open={showWithdrawModal}
+        onOpenChange={setShowWithdrawModal}
+        snapPoints={[90]}
+        dismissOnSnapToBottom
+      >
+        <Sheet.Overlay />
+        <Sheet.Frame bg={theme.background} gap="$4" padding="$4">
+          <XStack justify="space-between" items="center">
+            <Text fontSize={20} fontWeight="700" color="#D4AF37">
+              Withdraw Funds
+            </Text>
+            <Button
+              size="$2"
+              circular
+              chromeless
+              onPress={() => setShowWithdrawModal(false)}
+            >
+              <X size="$1" color="#FFF" />
+            </Button>
+          </XStack>
+
+          <YStack gap="$3">
+            <YStack>
+              <Text fontSize={14} fontWeight="600" color="#FFF" mb="$2">
+                Destination
+              </Text>
+              <XStack gap="$2">
+                {(["bank_account", "card"] as const).map((dest) => (
+                  <Button
+                    key={dest}
+                    flex={1}
+                    bg={withdrawDestination === dest ? "#D4AF37" : "rgba(212, 175, 55, 0.1)"}
+                    color={withdrawDestination === dest ? "#000" : "#FFF"}
+                    onPress={() => setWithdrawDestination(dest)}
+                    pressStyle={{ scale: 0.95 }}
+                  >
+                    <Text fontSize={12} fontWeight="600" textTransform="capitalize">
+                      {dest.replace("_", " ")}
+                    </Text>
+                  </Button>
+                ))}
+              </XStack>
+            </YStack>
+
+            <YStack>
+              <Text fontSize={14} fontWeight="600" color="#FFF" mb="$2">
+                Amount (₦)
+              </Text>
+              <Input
+                value={withdrawAmount}
+                onChangeText={setWithdrawAmount}
+                placeholder="Enter amount"
+                keyboardType="decimal-pad"
+                bg="rgba(0, 0, 0, 0.4)"
+                borderWidth={1}
+                borderColor="rgba(212, 175, 55, 0.3)"
+                color="#FFF"
+                style={{ borderRadius: 12 }}
+                padding="$3"
+              />
+              <Text fontSize={12} color="#FFF" opacity={0.6} mt="$1">
+                Available: {formatPrice(balance)}
+              </Text>
+            </YStack>
+
+            <YStack>
+              <Text fontSize={14} fontWeight="600" color="#FFF" mb="$2">
+                Account Number
+              </Text>
+              <Input
+                value={withdrawAccount}
+                onChangeText={setWithdrawAccount}
+                placeholder="Enter account number"
+                keyboardType="number-pad"
+                bg="rgba(0, 0, 0, 0.4)"
+                borderWidth={1}
+                borderColor="rgba(212, 175, 55, 0.3)"
+                color="#FFF"
+                style={{ borderRadius: 12 }}
+                padding="$3"
+              />
+            </YStack>
+
+            <YStack>
+              <Text fontSize={14} fontWeight="600" color="#FFF" mb="$2">
+                Account Name
+              </Text>
+              <Input
+                value={withdrawName}
+                onChangeText={setWithdrawName}
+                placeholder="Enter account name"
+                bg="rgba(0, 0, 0, 0.4)"
+                borderWidth={1}
+                borderColor="rgba(212, 175, 55, 0.3)"
+                color="#FFF"
+                style={{ borderRadius: 12 }}
+                padding="$3"
+              />
+            </YStack>
+
+            <Button
+              bg="#FF6838"
+              color="#FFF"
+              fontWeight="700"
+              disabled={!withdrawAmount || !withdrawAccount || !withdrawName || withdrawMutation.isPending}
+              onPress={handleWithdraw}
+              style={{ borderRadius: 12 }}
+              height="$5"
+            >
+              {withdrawMutation.isPending ? (
+                <Spinner color="#FFF" />
+              ) : (
+                "Confirm Withdrawal"
+              )}
+            </Button>
+            {withdrawMutation.isError && (
+              <Text color="#FF6838" fontSize={12}>
+                {withdrawMutation.error?.message || "Withdrawal failed"}
+              </Text>
+            )}
+          </YStack>
+        </Sheet.Frame>
+      </Sheet>
     </YStack>
   );
 }

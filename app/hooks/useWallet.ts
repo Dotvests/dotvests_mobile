@@ -1,6 +1,6 @@
 import { useQuery, useMutation, UseQueryOptions, useQueryClient } from '@tanstack/react-query';
 import { AxiosError } from 'axios';
-import { walletService } from '../api/services';
+import { walletService, DepositPayload, WithdrawPayload } from '../api/services';
 
 export function useWallet(options?: UseQueryOptions<any, AxiosError>) {
   return useQuery({
@@ -23,7 +23,7 @@ export function useDeposit() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (amount: number) => walletService.deposit(amount),
+    mutationFn: (data: DepositPayload) => walletService.deposit(data),
     onSuccess: () => {
       queryClient.refetchQueries({ queryKey: ['wallet'] });
       queryClient.refetchQueries({ queryKey: ['wallet', 'transactions'] });
@@ -35,7 +35,7 @@ export function useWithdraw() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: (amount: number) => walletService.withdraw(amount),
+    mutationFn: (data: WithdrawPayload) => walletService.withdraw(data),
     onSuccess: () => {
       queryClient.refetchQueries({ queryKey: ['wallet'] });
       queryClient.refetchQueries({ queryKey: ['wallet', 'transactions'] });

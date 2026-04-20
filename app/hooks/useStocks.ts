@@ -49,3 +49,12 @@ export function useRemoveFromWatchlist() {
     },
   });
 }
+
+export function useTrendingStocks(options?: UseQueryOptions<any, AxiosError>) {
+  return useQuery({
+    queryKey: ['stocks', 'trending'],
+    queryFn: () => stockService.getTrendingStocks(),
+    staleTime: 1000 * 60 * 10, // 10 minutes
+    ...options,
+  });
+}

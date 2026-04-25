@@ -25,13 +25,11 @@ function ProviderWrapper({
 
   return (
     <TamaguiProvider config={customConfig} defaultTheme="dark" {...rest}>
-      <PortalProvider>
-        <ToastProvider swipeDirection="horizontal" duration={6000} native={[]}>
-          {children}
-          <CurrentToast />
-          <ToastViewport top="$8" left={0} right={0} />
-        </ToastProvider>
-      </PortalProvider>
+      <ToastProvider swipeDirection="horizontal" duration={6000} native={[]}>
+        {children}
+        <CurrentToast />
+        <ToastViewport top="$8" left={0} right={0} />
+      </ToastProvider>
     </TamaguiProvider>
   );
 }
@@ -41,8 +39,10 @@ export function Provider({
   ...rest
 }: Omit<TamaguiProviderProps, "config">) {
   return (
-    <QueryProvider>
-      <ProviderWrapper {...rest}>{children}</ProviderWrapper>
-    </QueryProvider>
+    <PortalProvider>
+      <QueryProvider>
+        <ProviderWrapper {...rest}>{children}</ProviderWrapper>
+      </QueryProvider>
+    </PortalProvider>
   );
 }

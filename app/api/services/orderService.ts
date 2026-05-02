@@ -14,6 +14,8 @@ export interface PlaceOrderPayload {
   type: 'buy' | 'sell';
   quantity: number;
   price: number;
+  observed_price: number;
+  slippage_tolerance_bps: number;
 }
 
 export const orderService = {

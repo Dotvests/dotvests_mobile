@@ -14,8 +14,10 @@ import {
   ArrowUpRight,
   X,
 } from "@tamagui/lucide-icons";
-import { useDeposit, useWithdraw, useWallet } from "../hooks/useWallet";
 import { usePortfolio } from "../hooks/usePortfolio";
+import Paystack from 'react-native-paystack-webview';
+import { useAuthStore } from "app/store/authStore";
+import Config from "../constants/Config";
 
 export default function Overview() {
   console.log("💳 [ASSETS] Screen mounted/rendered");
@@ -27,11 +29,14 @@ export default function Overview() {
   const [showDepositModal, setShowDepositModal] = useState(false);
   const [showWithdrawModal, setShowWithdrawModal] = useState(false);
   const [depositAmount, setDepositAmount] = useState("");
-  const [paymentMethod, setPaymentMethod] = useState<"bank_transfer" | "card" | "ussd">("bank_transfer");
+  const [showPaystack, setShowPaystack] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState<"bank_transfer" | "card" | "ussd">("card");
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [withdrawAccount, setWithdrawAccount] = useState("");
   const [withdrawName, setWithdrawName] = useState("");
   const [withdrawDestination, setWithdrawDestination] = useState<"bank_account" | "card">("bank_account");
+
+  const { user } = useAuthStore();
 
   // Fetch real data from API
   const { data: portfolioData, isLoading: portfolioLoading } = usePortfolio();
@@ -78,16 +83,26 @@ export default function Overview() {
     const amount = parseFloat(depositAmount);
     if (isNaN(amount) || amount <= 0) return;
 
+    setShowPaystack(true);
+  };
+
+  const handlePaystackSuccess = (res: any) => {
+    setShowPaystack(false);
+    setShowDepositModal(false);
+    setDepositAmount("");
+    
+    // Notify backend and poll for balance
     depositMutation.mutate(
-      { amount, payment_method: paymentMethod },
+      { 
+        amount: parseFloat(depositAmount), 
+        payment_method: "card",
+        reference: res.transactionRef.reference 
+      },
       {
         onSuccess: () => {
-          setDepositAmount("");
-          setShowDepositModal(false);
-        },
-        onError: () => {
-          alert("Deposit failed. Please try again.");
-        },
+          // Refetch wallet data
+          walletData?.wallet && useWallet(); 
+        }
       }
     );
   };
@@ -552,9 +567,26 @@ export default function Overview() {
               {depositMutation.isPending ? (
                 <Spinner color="#000" />
               ) : (
-                "Confirm Deposit"
+                "Initialize Payment"
               )}
             </Button>
+            
+            {showPaystack && (
+              <YStack height={1} width={1} opacity={0}>
+                <Paystack
+                  paystackKey={process.env.EXPO_PUBLIC_PAYSTACK_PUBLIC_KEY || "pk_test_placeholder"}
+                  amount={parseFloat(depositAmount)}
+                  billingEmail={user?.email || "customer@example.com"}
+                  activityIndicatorColor="#D4AF37"
+                  onCancel={(e) => {
+                    setShowPaystack(false);
+                    console.log("Payment Cancelled", e);
+                  }}
+                  onSuccess={handlePaystackSuccess}
+                  autoStart={true}
+                />
+              </YStack>
+            )}
             {depositMutation.isError && (
               <Text color="#FF6838" fontSize={12}>
                 {depositMutation.error?.message || "Deposit failed"}

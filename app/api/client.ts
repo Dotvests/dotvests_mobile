@@ -1,9 +1,11 @@
 import axios, { AxiosInstance, AxiosError } from 'axios';
 
-// Get API URL from environment or use default
+import Config from '../constants/Config';
+
+// Get API URL from Config or use environment override
 const getAPIBaseURL = () => {
-  const url = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3000';
-  console.log('🔗 API Base URL:', url, 'from env:', process.env.EXPO_PUBLIC_API_URL);
+  const url = process.env.EXPO_PUBLIC_API_URL || Config.API_URL;
+  console.log('🔗 API Base URL:', url, 'from Config:', Config.API_URL);
   return url;
 };
 
@@ -48,7 +50,9 @@ class APIClient {
         console.log('✅ API Response:', response.status, response.config.url);
         return response;
       },
-      (error: AxiosError) => {
+      async (error: AxiosError) => {
+        const originalRequest = error.config;
+        
         console.error('❌ API Error:', {
           status: error.response?.status,
           url: error.config?.url,
@@ -56,11 +60,38 @@ class APIClient {
           data: error.response?.data,
         });
 
-        if (error.response?.status === 401) {
-          // Handle unauthorized
+        // Handle 401 Unauthorized - Attempt Token Refresh
+        if (error.response?.status === 401 && originalRequest && !originalRequest._retry) {
+          originalRequest._retry = true;
+          
           try {
             const { useAuthStore } = require('../store');
-            console.log('🔓 Clearing auth - token expired or invalid');
+            const { authService } = require('./services/authService');
+            
+            // Get refresh token from store (which gets it from SecureStore)
+            const refreshToken = useAuthStore.getState().refreshToken;
+            
+            if (refreshToken) {
+              console.log('🔄 Attempting silent token refresh...');
+              const refreshResponse = await authService.refreshToken(refreshToken);
+              
+              if (refreshResponse.success && refreshResponse.token) {
+                console.log('✨ Token refreshed successfully');
+                useAuthStore.getState().setToken(refreshResponse.token);
+                
+                // Update header and retry
+                originalRequest.headers.Authorization = `Bearer ${refreshResponse.token}`;
+                return this.client(originalRequest);
+              }
+            }
+          } catch (refreshError) {
+            console.error('⚠️ Token refresh failed:', refreshError);
+          }
+          
+          // If refresh failed or no token, logout
+          try {
+            const { useAuthStore } = require('../store');
+            console.log('🔓 Clearing auth - refresh failed or not available');
             useAuthStore.getState().logout();
           } catch (err) {
             // Store not initialized

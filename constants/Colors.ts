@@ -1,19 +1,29 @@
-const tintColorLight = '#2f95dc';
-const tintColorDark = '#fff';
+const brandGold = '#D4AF37';
+const brandBlack = '#000000';
+const brandSurface = '#121212';
+const brandGrey = '#888888';
 
 export default {
+  brand: {
+    gold: brandGold,
+    black: brandBlack,
+    surface: brandSurface,
+    grey: brandGrey,
+    success: '#00C076',
+    error: '#FF6838',
+  },
   light: {
     text: '#000',
     background: '#fff',
-    tint: tintColorLight,
+    tint: brandGold,
     tabIconDefault: '#ccc',
-    tabIconSelected: tintColorLight,
+    tabIconSelected: brandGold,
   },
   dark: {
     text: '#fff',
-    background: '#000',
-    tint: tintColorDark,
-    tabIconDefault: '#ccc',
-    tabIconSelected: tintColorDark,
+    background: brandBlack,
+    tint: brandGold,
+    tabIconDefault: brandGrey,
+    tabIconSelected: brandGold,
   },
 };

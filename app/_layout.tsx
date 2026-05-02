@@ -2,6 +2,7 @@ import { YStack, Text } from 'tamagui';
 import { StatusBar } from 'expo-status-bar';
 import { Stack } from 'expo-router';
 import { Provider } from './Provider';
+import Config from './constants/Config';
 import { useFonts } from 'expo-font';
 import { SplashScreen } from 'expo-router';
 import { useEffect } from 'react';

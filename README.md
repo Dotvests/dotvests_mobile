@@ -501,40 +501,25 @@ git push origin your-branch-name
 - `expo-linear-gradient` - Gradient effects
 - `@tamagui/lucide-icons` - Icon library
 
-## ✨ Recent Improvements (Latest Build)
+## ✨ Recent Improvements (Production Hardening)
 
-### API Integration Completion
-- ✅ All 5 screens fully integrated with real APIs
-- ✅ Mock data completely removed from codebase
-- ✅ Real-time stock, portfolio, wallet, and user data
-- ✅ All CRUD operations working (create orders, manage watchlists, deposit/withdraw)
+### 🔐 Security & Session Management
+- ✅ **Silent Token Refresh**: Implemented an automated session renewal system using `expo-secure-store`. The app now silently refreshes expired JWTs without interrupting the user experience.
+- ✅ **Secure Storage Migration**: Moved sensitive credentials (refresh tokens) from AsyncStorage to native SecureStore for hardware-level encryption.
 
-### User Profile System
-- ✅ New `useUser()` hook for fetching user profile data
-- ✅ Real user name, email, and KYC status display
-- ✅ Dynamic profile badges based on actual KYC status
-- ✅ Profile edit, KYC submission, password change modals
+### 📈 Advanced Trading Features
+- ✅ **10-Second Price Lock**: Integrated a countdown-based trading lock. Buy/Sell buttons automatically expire if the market price is older than 10 seconds to protect users from volatility.
+- ✅ **Slippage Tolerance**: Added user-configurable slippage settings (0.1% to 3.0%) with BPS (Basis Points) conversion for backend validation.
+- ✅ **Waitlist Gatekeeper**: Implemented an onboarding referral system to manage early access and waitlist signups.
 
-### Build & Deployment
-- ✅ EAS build configuration with environment variables
-- ✅ Android gradle configuration fixed for reliable builds
-- ✅ APK and AAB build profiles configured
-- ✅ New app branding: crypto.dotvests.app
-- ✅ Disabled new Kotlin/Architecture features for build stability
+### 📱 Responsive & Adaptive UI
+- ✅ **Adaptive Column Hiding**: High-density data tables (Markets/Trade) now dynamically hide secondary columns (Market Cap, 24h Change) on small mobile screens to maintain readability.
+- ✅ **Polymesh Branding**: Successfully transitioned the entire design system to the premium Polymesh-inspired Gold (`#D4AF37`) and Black theme.
+- ✅ **Paystack WebView**: Native integration of Paystack for secure, real-world deposits directly within the mobile app.
 
-### Performance & Stability
-- ✅ Removed price simulation - using real market data
-- ✅ Smart auth navigation prevents infinite redirects
-- ✅ React Query caching optimized for each endpoint
-- ✅ Error handling with graceful fallbacks
-
-## 🚧 In Development
-
-- Biometric authentication (fingerprint/face recognition)
-- Push notifications for order updates
-- Advanced portfolio analytics
-- Real-time stock price updates via WebSocket
-- Advanced charting with TradingView integration
+### 🛠 Technical Stability
+- ✅ **npm Migration**: Switched the project to `npm` for improved compatibility with Windows development environments and Node v24+.
+- ✅ **Directory Restructuring**: Centralized constants and configuration under `app/constants/` for cleaner module resolution.
 
 ## 📞 Support & Questions
 
@@ -551,13 +536,13 @@ For detailed information on specific areas:
 ## 👥 Contributors
 
 - **Adeleke Sherifdeen Adeboye** - Lead Developer
-- **Claude Code** - Full API Integration & Implementation
+- **Claude Code** - Full API Integration & Production Hardening
 
 ---
 
-**Last Updated**: April 20, 2026  
-**App Version**: 1.0.0  
-**Status**: Ready for Beta Testing  
+**Last Updated**: May 2, 2026  
+**App Version**: 1.0.0 (Stable)  
+**Status**: Ready for Production / Beta Testing  
 **API Integration**: 100% Complete ✅
 
 **Happy coding! 🚀**

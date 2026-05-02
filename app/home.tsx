@@ -3,7 +3,7 @@ import { useRouter } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
 import { useEffect, useState } from "react";
 import { mockStocks } from "commons/mockStocks";
-import { Touchable, TouchableOpacity } from "react-native";
+import { TouchableOpacity } from "react-native";
 
 export default function Home() {
   const router = useRouter();
@@ -220,18 +220,17 @@ export default function Home() {
               Top Stocks
             </Text>
             <Button
-              size="$2"
-              bg="transparent"
-              borderWidth={1}
-              borderColor="rgba(212, 175, 55, 0.3)"
-              pressStyle={{ bg: "rgba(212, 175, 55, 0.1)" }}
-            >
-              <TouchableOpacity onPress={() => router.push("/auth/signup")}>
-                <Text color="#D4AF37" fontSize={12}>
-                  View All
-                </Text>
-              </TouchableOpacity>
-            </Button>
+            size="$2"
+            bg="transparent"
+            borderWidth={1}
+            borderColor="rgba(212, 175, 55, 0.3)"
+            pressStyle={{ bg: "rgba(212, 175, 55, 0.1)" }}
+            onPress={() => router.push("/auth/signup")}
+          >
+            <Text color="#D4AF37" fontSize={12}>
+              View All
+            </Text>
+          </Button>
           </XStack>
 
           {mockStocks.map((stock, i) => (
@@ -326,16 +325,14 @@ export default function Home() {
             pressStyle={{ scale: 0.98 }}
             onPress={() => router.push("/auth/login")}
           >
-            <TouchableOpacity onPress={() => router.push("/auth/login")}>
-              <XStack items="center" gap="$2">
-                <Text color="#000" fontSize={18} fontWeight="700">
-                  Start Trading Now
-                </Text>
-                <Text color="#000" fontSize={18}>
-                  🚀
-                </Text>
-              </XStack>
-            </TouchableOpacity>
+            <XStack items="center" gap="$2">
+              <Text color="#000" fontSize={18} fontWeight="700">
+                Start Trading Now
+              </Text>
+              <Text color="#000" fontSize={18}>
+                🚀
+              </Text>
+            </XStack>
           </Button>
         </LinearGradient>
       </YStack>

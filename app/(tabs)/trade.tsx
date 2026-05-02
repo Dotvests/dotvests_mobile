@@ -19,6 +19,10 @@ import {
 } from "@tamagui/lucide-icons";
 import { useStocks, useStock, usePlaceOrder } from "app/hooks";
 import { Stock, StockDetails } from "app/api/services/stockService";
+import { useAuthStore } from "app/store/authStore";
+import Config from "../constants/Config";
+import { Settings } from "@tamagui/lucide-icons";
+import { useWindowDimensions } from "react-native";
 
 const formatPrice = (price: number) => {
   return new Intl.NumberFormat("en-NG", {
@@ -42,6 +46,14 @@ export default function Trade() {
   );
   const [activeTab, setActiveTab] = useState<"buy" | "sell">("buy");
   const [selectedStockTicker, setSelectedStockTicker] = useState<string>("");
+  const [priceLockTimer, setPriceLockTimer] = useState<number>(Config.PRICE_LOCK_SECONDS);
+  const [isPriceExpired, setIsPriceExpired] = useState<boolean>(false);
+  const [showSlippageSettings, setShowSlippageSettings] = useState<boolean>(false);
+  
+  const { width } = useWindowDimensions();
+  const isSmallDevice = width <= 390;
+
+  const { slippageToleranceBps, setSlippageTolerance } = useAuthStore();
 
   const { balance } = useBalance();
 
@@ -57,9 +69,33 @@ export default function Trade() {
   }, [stocks, selectedStockTicker]);
 
   // Fetch selected stock details
-  const { data: selectedStockData, isLoading: stockDetailsLoading } =
+  const { data: selectedStockData, isLoading: stockDetailsLoading, refetch: refetchStock } =
     useStock(selectedStockTicker);
   const selectedStock = selectedStockData?.stock;
+
+  // Price Lock Timer Logic
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (selectedStock && !isPriceExpired && !stockDetailsLoading) {
+      setPriceLockTimer(Config.PRICE_LOCK_SECONDS);
+      interval = setInterval(() => {
+        setPriceLockTimer((prev) => {
+          if (prev <= 1) {
+            clearInterval(interval);
+            setIsPriceExpired(true);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [selectedStock, isPriceExpired, stockDetailsLoading]);
+
+  const handleRefreshPrice = () => {
+    setIsPriceExpired(false);
+    refetchStock();
+  };
 
   // Place order mutation
   const { mutate: placeOrder, isPending: isTransacting } = usePlaceOrder();
@@ -98,6 +134,8 @@ export default function Trade() {
         type,
         quantity: quantityNum,
         price: currentPrice,
+        observed_price: selectedStock.price,
+        slippage_tolerance_bps: slippageToleranceBps,
       },
       {
         onSuccess: (response) => {
@@ -113,6 +151,7 @@ export default function Trade() {
 
           setQuantity("10");
           setLimitPrice("");
+          setIsPriceExpired(false); // Reset price lock on success
 
           setTimeout(() => setTransactionSuccess(null), 4000);
         },
@@ -186,8 +225,51 @@ export default function Trade() {
             <Text fontSize={24} fontWeight="700" color="#D4AF37">
               Stock Trading
             </Text>
-            <Text fontSize={20}>{isTransacting ? "⏳" : "📈"}</Text>
+            <XStack gap="$3" items="center">
+              <Button 
+                circular 
+                size="$3" 
+                icon={Settings} 
+                bg={showSlippageSettings ? "#D4AF37" : "transparent"}
+                onPress={() => setShowSlippageSettings(!showSlippageSettings)}
+              />
+              <Text fontSize={20}>{isTransacting ? "⏳" : "📈"}</Text>
+            </XStack>
           </XStack>
+
+          {/* Slippage Settings */}
+          {showSlippageSettings && (
+            <YStack 
+              bg="#121212" 
+              p="$4" 
+              borderRadius="$4" 
+              borderWidth={1} 
+              borderColor="#D4AF37" 
+              mb="$4"
+              gap="$3"
+            >
+              <Text color="#D4AF37" fontWeight="600">Slippage Tolerance</Text>
+              <XStack gap="$2">
+                {[10, 50, 100, 300].map(bps => (
+                  <Button
+                    key={bps}
+                    flex={1}
+                    size="$2"
+                    bg={slippageToleranceBps === bps ? "#D4AF37" : "transparent"}
+                    color={slippageToleranceBps === bps ? "#000" : "#FFF"}
+                    borderWidth={1}
+                    borderColor="#D4AF37"
+                    onPress={() => setSlippageTolerance(bps)}
+                  >
+                    {bps / 100}%
+                  </Button>
+                ))}
+              </XStack>
+              <Text fontSize={12} color="#888">
+                Your order will be cancelled if the price moves more than {slippageToleranceBps / 100}% against you.
+              </Text>
+            </YStack>
+          )}
 
           {/* Stock Selection */}
           <StockSelector />
@@ -233,9 +315,16 @@ export default function Trade() {
                   </YStack>
                 </XStack>
                 <YStack style={{ alignItems: "flex-end" }}>
-                  <Text fontSize={20} fontWeight="700" color="#D4AF37">
-                    {formatPrice(selectedStock.price)}
-                  </Text>
+                  <XStack gap="$2" items="center">
+                    {!isPriceExpired && !stockDetailsLoading && (
+                      <YStack bg="rgba(212, 175, 55, 0.2)" px="$2" py="$1" borderRadius="$2">
+                        <Text fontSize={10} color="#D4AF37" fontWeight="700">{priceLockTimer}s</Text>
+                      </YStack>
+                    )}
+                    <Text fontSize={20} fontWeight="700" color="#D4AF37">
+                      {formatPrice(selectedStock.price)}
+                    </Text>
+                  </XStack>
                   <XStack gap="$2" style={{ alignItems: "center" }}>
                     {(selectedStock.change || 0) >= 0 ? (
                       <ArrowUpRight size="$1" color="#00C076" />
@@ -461,8 +550,8 @@ export default function Trade() {
             </XStack>
 
             <Button
-              bg={activeTab === "buy" ? "#00C076" : "#FF6838"}
-              color={activeTab === "buy" ? "#000" : "#FFF"}
+              bg={isPriceExpired ? "#888" : (activeTab === "buy" ? "#00C076" : "#FF6838")}
+              color={isPriceExpired ? "#FFF" : (activeTab === "buy" ? "#000" : "#FFF")}
               fontWeight="600"
               style={{ borderRadius: 8 }}
               disabled={
@@ -474,11 +563,13 @@ export default function Trade() {
               pressStyle={{
                 transform: "translateY(-2px)",
               }}
-              onPress={() => handleTransaction(activeTab)}
+              onPress={() => isPriceExpired ? handleRefreshPrice() : handleTransaction(activeTab)}
             >
               {isTransacting
                 ? "Processing Transaction..."
-                : `${activeTab === "buy" ? "Buy" : "Sell"} ${
+                : isPriceExpired 
+                  ? "Price Expired - Tap to Refresh"
+                  : `${activeTab === "buy" ? "Buy" : "Sell"} ${
                     selectedStock?.ticker || ""
                   } Shares`}
             </Button>

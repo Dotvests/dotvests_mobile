@@ -13,6 +13,7 @@ import { useRouter } from "expo-router";
 import { useState, useMemo } from "react";
 import { useTheme } from "tamagui";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useWindowDimensions } from "react-native";
 import {
   ArrowUpRight,
   ArrowDownRight,
@@ -30,6 +31,8 @@ export default function Markets() {
   const router = useRouter();
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isSmallDevice = width <= 390;
 
   console.log("📊 [MARKETS] Screen mounted/rendered");
 
@@ -315,16 +318,18 @@ export default function Markets() {
               >
                 Price
               </Text>
-              <Text
-                flex={1}
-                fontSize={12}
-                color="#D4AF37"
-                fontWeight="700"
-                textTransform="uppercase"
-                style={{ textAlign: "center" }}
-              >
-                Change
-              </Text>
+              {!isSmallDevice && (
+                <Text
+                  flex={1}
+                  fontSize={12}
+                  color="#D4AF37"
+                  fontWeight="700"
+                  textTransform="uppercase"
+                  style={{ textAlign: "center" }}
+                >
+                  Change
+                </Text>
+              )}
               <Text
                 flex={0.5}
                 fontSize={12}
@@ -405,29 +410,31 @@ export default function Markets() {
                     </YStack>
 
                     {/* Change */}
-                    <YStack flex={1} items="flex-end" gap="$1">
-                      <XStack gap="$1" items="center">
-                        {trend === "up" ? (
-                          <TrendingUp size="$0.75" color="#00C076" />
-                        ) : (
-                          <TrendingDown size="$0.75" color="#FF6838" />
-                        )}
+                    {!isSmallDevice && (
+                      <YStack flex={1} items="flex-end" gap="$1">
+                        <XStack gap="$1" items="center">
+                          {trend === "up" ? (
+                            <TrendingUp size="$0.75" color="#00C076" />
+                          ) : (
+                            <TrendingDown size="$0.75" color="#FF6838" />
+                          )}
+                          <Text
+                            fontSize={14}
+                            fontWeight="700"
+                            color={trend === "up" ? "#00C076" : "#FF6838"}
+                          >
+                            {trend === "up" ? "+" : ""}{percentChange}%
+                          </Text>
+                        </XStack>
                         <Text
-                          fontSize={14}
-                          fontWeight="700"
+                          fontSize={11}
+                          fontWeight="600"
                           color={trend === "up" ? "#00C076" : "#FF6838"}
                         >
-                          {trend === "up" ? "+" : ""}{percentChange}%
+                          {trend === "up" ? "+" : ""}₦{priceChange.toFixed(2)}
                         </Text>
-                      </XStack>
-                      <Text
-                        fontSize={11}
-                        fontWeight="600"
-                        color={trend === "up" ? "#00C076" : "#FF6838"}
-                      >
-                        {trend === "up" ? "+" : ""}₦{priceChange.toFixed(2)}
-                      </Text>
-                    </YStack>
+                      </YStack>
+                    )}
 
                     {/* Watchlist Button */}
                     <YStack flex={0.5} items="center">

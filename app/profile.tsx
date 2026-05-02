@@ -967,7 +967,7 @@ export default function Profile() {
               style={{ borderRadius: 12 }}
               height="$5"
             >
-              {editLoading ? <Spinner color="#000" /> : "Save Changes"}
+              {editLoading ? <Spinner color="#000" /> : <Text color="#000" fontWeight="700">Save Changes</Text>}
             </Button>
           </YStack>
         </Sheet.Frame>
@@ -1048,7 +1048,7 @@ export default function Profile() {
               style={{ borderRadius: 12 }}
               height="$5"
             >
-              {kycLoading ? <Spinner color="#000" /> : "Submit KYC"}
+              {kycLoading ? <Spinner color="#000" /> : <Text color="#000" fontWeight="700">Submit KYC</Text>}
             </Button>
           </YStack>
         </Sheet.Frame>
@@ -1141,7 +1141,7 @@ export default function Profile() {
               style={{ borderRadius: 12 }}
               height="$5"
             >
-              {passwordLoading ? <Spinner color="#000" /> : "Change Password"}
+              {passwordLoading ? <Spinner color="#000" /> : <Text color="#000" fontWeight="700">Change Password</Text>}
             </Button>
           </YStack>
         </Sheet.Frame>
